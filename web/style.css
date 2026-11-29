@@ -377,50 +377,54 @@ h1, h2, h3, p { margin: 0; }
 }
 .triptych-progress-fill { height: 100%; width: 100%; transform-origin: left center; transform: scaleX(.12); background: var(--mint-electric); }
 
-/* Scene 5b: Counter-Rotating Magnetic Orbit (5 Rings + Website Info) */
-.s-orbit {
-  position: relative; min-height: 100svh; overflow: hidden;
-  background: #000000;
-  color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  padding: 88px 24px 48px;
+/* Seam Bridges (Smooth out-of-scene light <-> dark gradient transitions; 100svh pages remain 1 pure color at rest) */
+.seam-bridge {
+  position: relative;
+  height: clamp(230px, 32vh, 320px);
+  margin-block: -1px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
 }
-.orbit-gradient-aura {
-  position: absolute; inset: -8% -6%; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(84px);
-  will-change: transform, opacity; opacity: 0;
-  background: radial-gradient(ellipse 68% 58% at 50% 52%, rgba(209, 227, 221, 0.24) 0%, rgba(79, 57, 246, 0.46) 44%, rgba(167, 139, 250, 0.22) 66%, transparent 80%);
+.seam-dark-to-light {
+  background: linear-gradient(
+    180deg,
+    #000000 0%,
+    #000000 8%,
+    #0d0824 22%,
+    #251b62 38%,
+    #4f39f6 52%,
+    #a78bfa 68%,
+    #d1e3dd 82%,
+    #f3f4f6 93%,
+    #f3f4f6 100%
+  );
 }
-.orbit-scene-heading { position: relative; z-index: 2; text-align: center; max-width: 680px; }
-.orbit-eyebrow { font-size: .72rem; font-weight: 750; letter-spacing: .2em; color: var(--mint-electric); }
-.orbit-scene-heading h2 { margin-top: 6px; font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1.04; letter-spacing: -.035em; }
-.orbit-intro-lead { margin-top: 10px; font-size: .92rem; line-height: 1.5; color: rgba(209, 227, 221, 0.86); }
-.orbit-arena { position: relative; width: 100%; max-width: 1020px; height: 470px; display: flex; align-items: center; justify-content: center; }
-.orbit-ring-halo { position: absolute; width: min(94vw, 880px); height: 360px; border-radius: 50%; border: 1px solid rgba(79, 57, 246, 0.34); pointer-events: none; animation: s-spin-cw 58s linear infinite; }
-.orbit-ring-outer { position: absolute; width: min(84vw, 760px); height: 300px; border-radius: 50%; border: 1px dashed rgba(209, 227, 221, 0.28); pointer-events: none; animation: s-spin-cw 42s linear infinite; }
-.orbit-ring-mid { position: absolute; width: min(72vw, 630px); height: 245px; border-radius: 50%; border: 1px dotted rgba(110, 125, 171, 0.48); pointer-events: none; animation: s-spin-ccw 36s linear infinite; }
-.orbit-ring-mint { position: absolute; width: min(58vw, 490px); height: 185px; border-radius: 50%; border: 1.25px solid rgba(167, 139, 250, 0.5); box-shadow: 0 0 30px rgba(167, 139, 250, 0.16); pointer-events: none; animation: s-spin-cw 26s linear infinite; }
-.orbit-ring-inner { position: absolute; width: min(44vw, 360px); height: 130px; border-radius: 50%; border: 1px solid rgba(79, 57, 246, 0.62); pointer-events: none; animation: s-spin-ccw 20s linear infinite; }
-@keyframes s-spin-cw { to { transform: rotate(360deg); } }
-@keyframes s-spin-ccw { to { transform: rotate(-360deg); } }
-.orbit-center-star {
-  width: 82px; height: 82px; border-radius: 50%; display: grid; place-items: center; font-size: 2.2rem; color: var(--mint-electric);
-  background: radial-gradient(circle, rgba(167, 139, 250, 0.24), rgba(79, 57, 246, 0.5) 52%, transparent 78%);
-  box-shadow: 0 0 60px 14px rgba(167, 139, 250, 0.22);
+.seam-light-to-dark {
+  background: linear-gradient(
+    180deg,
+    #f3f4f6 0%,
+    #f3f4f6 7%,
+    #d1e3dd 18%,
+    #a78bfa 32%,
+    #4f39f6 48%,
+    #251b62 62%,
+    #0d0824 78%,
+    #000000 92%,
+    #000000 100%
+  );
 }
-.orbit-card-grid { display: contents; }
-.orbit-cap-card {
-  position: absolute; width: 204px; border-radius: 17px; padding: 14px 15px;
-  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(4, 4, 4, 0.94);
-  box-shadow: 0 22px 55px -12px rgba(0, 0, 0, 0.85); backdrop-filter: blur(10px);
-  background-image: radial-gradient(150px circle at var(--mx, 50%) var(--my, 50%), rgba(167, 139, 250, 0.18), transparent 72%);
+.seam-orb {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
-.cap-tag { display: block; font-size: .62rem; font-weight: 750; letter-spacing: .14em; color: var(--mint-electric); }
-.orbit-cap-card strong { display: block; margin-top: 4px; font-size: 1.28rem; color: #fff; line-height: 1.1; }
-.orbit-cap-card h3 { font-size: .82rem; margin-top: 2px; color: var(--glacier); }
-.orbit-cap-card p { font-size: .72rem; line-height: 1.4; margin-top: 4px; color: rgba(209, 227, 221, 0.82); }
-.orbit-info-ribbon {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px;
-  padding: 8px 18px; border-radius: 99px; border: 1px solid rgba(167, 139, 250, 0.28);
-  background: rgba(0, 0, 0, 0.86); font-family: var(--font-mono); font-size: .72rem; color: var(--glacier);
+.seam-orb-a {
+  background: radial-gradient(ellipse 38% 32% at 36% 50%, rgba(167, 139, 250, 0.42) 0%, rgba(79, 57, 246, 0.28) 42%, transparent 72%);
+}
+.seam-orb-b {
+  background: radial-gradient(ellipse 36% 30% at 68% 50%, rgba(209, 227, 221, 0.36) 0%, rgba(167, 139, 250, 0.2) 44%, transparent 72%);
 }
 
 /* Scene 5c: Three Opposing Parallax Random Skill Credit-Card Columns */
@@ -908,11 +912,7 @@ dialog .user-action button[type="submit"].primary { width: auto; }
   .deck-cluster { width: min(92vw, 344px); height: 218px; }
   .deck-card { padding: 14px 16px; }
   .deck-cc-title-block h2 { font-size: 1.32rem; }
-  .s-orbit { gap: 20px; padding: 108px 16px 56px; justify-content: flex-start; }
-  .orbit-arena { height: auto; }
-  .orbit-ring-halo, .orbit-ring-outer, .orbit-ring-mid, .orbit-ring-mint, .orbit-ring-inner, .orbit-center-star { display: none; }
-  .orbit-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
-  .orbit-cap-card { position: static; width: auto; padding: 13px; }
+  .seam-bridge { height: clamp(160px, 24vh, 220px); }
   .parallax-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .par-col-2 { display: none; }
   .par-cc-card { aspect-ratio: auto; min-height: 132px; padding: 12px; gap: 8px; }
@@ -940,7 +940,7 @@ dialog .user-action button[type="submit"].primary { width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-loop-left, .marquee-loop-right, .orbit-ring-halo, .orbit-ring-outer, .orbit-ring-mid, .orbit-ring-mint, .orbit-ring-inner { animation: none; }
+  .marquee-loop-left, .marquee-loop-right { animation: none; }
   .site-nav, .site-nav.is-landing:not(.is-visible) { transition: none; transform: translate3d(-50%, 0, 0); opacity: 1; pointer-events: auto; }
   .showreel-hud, .orb-overlay, .cc-glint { display: none !important; }
 }

@@ -2,7 +2,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   clamp01,
-  computeEllipticalOrbitPosition,
   computeShowreelScrollTarget,
   createRingParticles,
   evaluateParticlePosition,
@@ -104,7 +103,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
   const vortexSection = document.getElementById('scene-vortex');
   const waveSection = document.getElementById('scene-wave');
   const triptychSection = document.getElementById('scene-triptych');
-  const orbitSection = document.getElementById('scene-orbit');
   const parallaxSection = document.getElementById('scene-parallax');
   const finaleSection = document.getElementById('scene-finale');
 
@@ -122,7 +120,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
       case 5:
         return getPinnedElementScrollTop(triptychSection);
       case 6:
-        return getPinnedElementScrollTop(orbitSection) + 700;
       case 7:
         return getPinnedElementScrollTop(parallaxSection) + 500;
       case 8:
@@ -475,35 +472,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     waveRaf = requestAnimationFrame(tickWave);
   }
 
-  // Orbit layout for Scene 5b
-  const orbitCards = Array.from(orbitSection?.querySelectorAll('[data-orbit-card]') || []);
-  let orbitProgress = 0;
-
-  function applyOrbitLayout(progress) {
-    const vw = window.innerWidth || 1280;
-    const isNarrow = vw < 720;
-    if (isNarrow) {
-      orbitCards.forEach((el, idx) => {
-        const phase = progress * Math.PI * 2 + idx * 1.1;
-        const dy = Math.sin(phase) * 7;
-        const scale = 0.97 + (Math.cos(phase) + 1) * 0.025;
-        el.style.transform = `translate3d(0px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-        el.style.opacity = '1';
-        el.style.zIndex = '20';
-      });
-      return;
-    }
-    const rx = Math.min(390, vw * 0.295);
-    const ry = 148;
-    orbitCards.forEach((el, idx) => {
-      const angle = (idx / Math.max(1, orbitCards.length)) * Math.PI * 2 + 0.35 + progress * Math.PI * 1.45;
-      const pos = computeEllipticalOrbitPosition(angle, rx, ry);
-      el.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0) scale(${pos.scale.toFixed(3)})`;
-      el.style.opacity = pos.opacity.toFixed(3);
-      el.style.zIndex = String(pos.zIndex);
-    });
-  }
-
   // Build GSAP ScrollTriggers ONLY while Landing is active
   function buildTimelines() {
     ctxGSAP?.revert();
@@ -523,9 +491,38 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
         waveProgress = 0.65;
         drawVortexFrame(performance.now());
         drawWaveFrame(performance.now());
-        applyOrbitLayout(0);
         return;
       }
+
+      // Dynamic gradient light motion inside out-of-scene seam bridges between light <-> dark scenes
+      root.querySelectorAll('.seam-bridge').forEach((bridge) => {
+        const orbA = bridge.querySelector('.seam-orb-a');
+        const orbB = bridge.querySelector('.seam-orb-b');
+        if (orbA) {
+          gsap.fromTo(
+            orbA,
+            { xPercent: -12, opacity: 0.65 },
+            {
+              xPercent: 14,
+              opacity: 1,
+              ease: 'none',
+              scrollTrigger: { trigger: bridge, start: 'top bottom', end: 'bottom top', scrub: 0.9 },
+            }
+          );
+        }
+        if (orbB) {
+          gsap.fromTo(
+            orbB,
+            { xPercent: 12, opacity: 0.58 },
+            {
+              xPercent: -14,
+              opacity: 0.96,
+              ease: 'none',
+              scrollTrigger: { trigger: bridge, start: 'top bottom', end: 'bottom top', scrub: 0.9 },
+            }
+          );
+        }
+      });
 
       // Sleek approach reveal helper so section headings glide smoothly into full legibility before pin locks
       function revealOnApproach(targets, triggerEl, { y = 26, opacity = 0.15, stagger = 0.08 } = {}) {
@@ -549,44 +546,14 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
         );
       }
 
-      // Scroll-only gradient transition wave: blooms during inter-scene scroll, settles to opacity 0 on single-color pages
-      function scrubGradientWave(el, triggerEl, { yFrom = 44, yTo = -36, peakOpacity = 0.9 } = {}) {
-        if (!el || !triggerEl) return;
-        gsap.fromTo(
-          el,
-          { opacity: 0, y: yFrom, scale: 0.94 },
-          {
-            keyframes: [
-              { opacity: peakOpacity, y: 0, scale: 1.06, duration: 0.5, ease: 'sine.out' },
-              { opacity: 0, y: yTo, scale: 1.14, duration: 0.5, ease: 'sine.in' },
-            ],
-            ease: 'none',
-            scrollTrigger: { trigger: triggerEl, start: 'top 98%', end: 'top 2%', scrub: 0.85 },
-          }
-        );
-      }
-
-      // Scene 2 Hero float & scroll-out gradient wave
-      const aura = heroSection?.querySelector('.hero-ambient-aura');
-      const heroSweep = heroSection?.querySelector('.hero-gradient-sweep');
-      const heroFade = heroSection?.querySelector('.hero-bottom-fade');
+      // Scene 2 Hero card float
       const cardFloat = heroSection?.querySelector('.hero-stage-float');
-      if (aura && marqueeSection) {
-        scrubGradientWave(aura, marqueeSection, { yFrom: 28, yTo: -28, peakOpacity: 0.72 });
-      }
-      if (heroSweep && marqueeSection) {
-        scrubGradientWave(heroSweep, marqueeSection, { yFrom: 30, yTo: -40, peakOpacity: 0.88 });
-      }
-      if (heroFade && marqueeSection) {
-        scrubGradientWave(heroFade, marqueeSection, { yFrom: 22, yTo: -16, peakOpacity: 0.92 });
-      }
       if (cardFloat) {
         gsap.to(cardFloat, { y: -10, duration: 3.4, repeat: -1, yoyo: true, ease: 'sine.inOut' });
       }
 
       // Scene 3 Light Marquee & Fanned Card Deck
       if (marqueeSection) {
-        scrubGradientWave(marqueeSection.querySelector('.marquee-top-veil'), marqueeSection, { yFrom: 32, yTo: -28, peakOpacity: 0.85 });
         const tl3 = gsap.timeline({
           scrollTrigger: {
             trigger: marqueeSection,
@@ -615,13 +582,8 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
           .to({}, { duration: 0.4 }, 2.6);
       }
 
-      // Scene 4 Dark Particle Vortex ("Beyond all limits")
+      // Scene 4 Dark Particle Vortex ("03 Solution")
       if (vortexSection) {
-        scrubGradientWave(
-          vortexSection.querySelector('.vortex-top-aura'),
-          vortexSection,
-          { yFrom: 48, yTo: -36, peakOpacity: 0.9 }
-        );
         revealOnApproach(
           [
             vortexSection.querySelector('.vortex-beyond'),
@@ -669,12 +631,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
 
       // Scene 4b Kinetic Harmonic Wave
       if (waveSection) {
-        const waveGlow = waveSection.querySelector('.wave-bg-glow');
-        scrubGradientWave(
-          waveGlow,
-          waveSection,
-          { yFrom: 46, yTo: -34, peakOpacity: 0.88 }
-        );
         revealOnApproach(
           [
             waveSection.querySelector('.wave-pill'),
@@ -715,7 +671,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
 
       // Scene 5 Horizontal Showcase Triptych
       if (triptychSection) {
-        scrubGradientWave(triptychSection.querySelector('.triptych-seam-sweep'), triptychSection, { yFrom: 40, yTo: -32, peakOpacity: 0.86 });
         const track = triptychSection.querySelector('.triptych-track');
         const bar = triptychSection.querySelector('.triptych-progress-fill');
         const dist = () => Math.max(0, (track?.scrollWidth || 0) - window.innerWidth);
@@ -741,50 +696,8 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
         }
       }
 
-      // Scene 5b Magnetic Elliptical Orbit
-      if (orbitSection) {
-        const orbitGlow = orbitSection.querySelector('.orbit-gradient-aura');
-        scrubGradientWave(
-          orbitGlow,
-          orbitSection,
-          { yFrom: 44, yTo: -32, peakOpacity: 0.9 }
-        );
-        revealOnApproach(
-          [
-            orbitSection.querySelector('.orbit-scene-heading'),
-            orbitSection.querySelector('.orbit-info-ribbon'),
-          ],
-          orbitSection,
-          { y: 20, opacity: 0.28, stagger: 0.08 }
-        );
-        applyOrbitLayout(0);
-        const tlOrbit = gsap.timeline({
-          scrollTrigger: {
-            trigger: orbitSection,
-            start: 'top top',
-            end: '+=2400',
-            pin: true,
-            scrub: 1.05,
-            anticipatePin: 1,
-            onEnter: () => updateSceneIndicators(6),
-            onEnterBack: () => updateSceneIndicators(6),
-            onUpdate: (self) => {
-              orbitProgress = self.progress;
-              applyOrbitLayout(self.progress);
-            },
-          },
-        });
-        tlOrbit.to(orbitSection.querySelector('.orbit-center-star'), { scale: 1.08, rotation: 90, duration: 1, ease: 'none' }, 0);
-      }
-
       // Scene 5c Three Opposing Parallax Columns
       if (parallaxSection) {
-        const parGlow = parallaxSection.querySelector('.s-parallax-glow');
-        scrubGradientWave(
-          parGlow,
-          parallaxSection,
-          { yFrom: 44, yTo: -32, peakOpacity: 0.9 }
-        );
         revealOnApproach(
           [parallaxSection.querySelector('.parallax-header')],
           parallaxSection,
@@ -811,10 +724,8 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
       // Scene 6 Spatial Bento -> Full-Viewport Finale + Get Started -> Login redirect!
       if (finaleSection) {
         const card = finaleSection.querySelector('.finale-stage-card');
-        const bloom = finaleSection.querySelector('.finale-stage-bloom');
         const content = finaleSection.querySelector('.finale-stage-content');
         const glint = finaleSection.querySelector('.finale-stage-glint');
-        scrubGradientWave(bloom, finaleSection, { yFrom: 40, yTo: -28, peakOpacity: 0.9 });
         const cornerDrift = [
           { sel: '.bento-corner-tl', x: -180, y: -140 },
           { sel: '.bento-corner-tr', x: 110, y: -160 },
@@ -883,14 +794,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     });
   }
 
-  for (const card of orbitCards) {
-    card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(1)}px`);
-      card.style.setProperty('--my', `${(e.clientY - r.top).toFixed(1)}px`);
-    });
-  }
-
   // User manual scroll interrupt for showreel
   const onWheel = () => stopTour();
   const onTouch = () => stopTour();
@@ -901,15 +804,11 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     if (showreelHud && e.target instanceof Node && showreelHud.contains(e.target)) return;
     stopTour();
   };
-  const onResize = () => {
-    if (isActiveRoute) applyOrbitLayout(orbitProgress);
-  };
 
   window.addEventListener('wheel', onWheel, { passive: true });
   window.addEventListener('touchstart', onTouch, { passive: true });
   window.addEventListener('keydown', onKey);
   window.addEventListener('pointerdown', onPointer, { passive: true });
-  window.addEventListener('resize', onResize, { passive: true });
 
   return {
     activate() {
@@ -955,7 +854,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
       window.removeEventListener('touchstart', onTouch);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onPointer);
-      window.removeEventListener('resize', onResize);
     },
   };
 }
