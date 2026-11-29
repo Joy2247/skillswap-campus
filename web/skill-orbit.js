@@ -1,6 +1,7 @@
-import { categories } from '../shared/categories.js';
+import { categories, cardThemeForCategory } from '../shared/categories.js';
 
 function renderSideCard(tile, rankLabel, card) {
+  tile.className = `top-rank-card top-rank-side cc-theme-${cardThemeForCategory(card.badge)}`;
   tile.textContent = '';
 
   const rings = document.createElement('div');

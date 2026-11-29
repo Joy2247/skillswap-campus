@@ -1,4 +1,4 @@
-import { categories, categoryGroups } from '../shared/categories.js';
+import { categories, categoryGroups, cardThemeForCategory } from '../shared/categories.js';
 import { setupSkillOrbit } from './skill-orbit.js';
 import { browseSkills, initStellarShowcase, reveal, revealWhenVisible } from './animations.js';
 
@@ -179,13 +179,13 @@ function renderOffers({ animate = false } = {}) {
   });
   byId('results-title').textContent = state.category;
   byId('count').textContent = `${offers.length} ${offers.length === 1 ? 'skill' : 'skills'}`;
-  byId('offers').innerHTML = offers.map((offer, idx) => {
+  byId('offers').innerHTML = offers.map(offer => {
     const initials = offer.name.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
     const label = offer.sample ? 'View example' : offer.person_id === state.data.account?.id ? 'View offer' : 'Request';
     const rating = offer.rating ? ` · ★ ${esc(offer.rating)}` : '';
     const { tone } = categoryByName.get(offer.category) ?? allSkills;
     const cost = Math.round(offer.minutes * 50 / 60);
-    const cardTheme = CARD_THEMES[idx % CARD_THEMES.length];
+    const cardTheme = cardThemeForCategory(offer.category);
     return `<article class="card offer-card cc-pass cc-theme-${esc(cardTheme)}">
       <span class="cc-glint" aria-hidden="true"></span>
       <div class="card-top">

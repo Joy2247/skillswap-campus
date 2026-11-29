@@ -807,12 +807,12 @@ select { background-image: none; }
 .card-top, .card-bottom, .ledger-line, .swap-head { justify-content: space-between; }
 .skill-icon { display: grid; place-items: center; width: 43px; height: 43px; flex: 0 0 auto; border-radius: 11px; font-weight: 810; font-size: 1.2rem; }
 .category-tag { border-radius: 99px; padding: 4px 10px; font-size: .72rem; font-weight: 760; text-align: right; line-height: 1.2; }
-.tone-green  { background: #d1e3dd; color: #111114; }
-.tone-violet { background: #ede9fe; color: #4f39f6; }
-.tone-peach  { background: #e3e8f8; color: #32292f; }
-.tone-blue   { background: #e0e7ff; color: #3b28d8; }
-.tone-gold   { background: #f3f4f6; color: #111114; }
-.tone-pink   { background: #e6e9f2; color: #575366; }
+.tone-green  { background: #d1e3dd; color: #11221e; }
+.tone-violet { background: #ede9fe; color: #1e1640; }
+.tone-peach  { background: #ffffff; color: #111114; border: 1px solid var(--line); }
+.tone-blue   { background: #e3e8f8; color: #131b3a; }
+.tone-gold   { background: #4f39f6; color: #ffffff; }
+.tone-pink   { background: #0b0b0f; color: #ffffff; }
 .listing-time { display: block; margin-top: 3px; }
 .meta { font-size: .82rem; font-weight: 650; color: var(--muted); }
 .card h3 { margin-top: 10px; font-size: 1.22rem; line-height: 1.15; letter-spacing: -.033em; overflow-wrap: anywhere; }

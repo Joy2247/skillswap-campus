@@ -1,3 +1,4 @@
+import { categories, cardThemeForCategory } from '../shared/categories.js';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,6 +14,18 @@ import {
 } from '../web/stellar-math.js';
 
 describe('stellar landing math, particles, orbit, and CSP security invariants', () => {
+  it('allots a deterministic card color theme to each skill category', () => {
+    assert.equal(cardThemeForCategory('Tech'), cardThemeForCategory('Science & Research'));
+    assert.equal(cardThemeForCategory('Design'), 'bone-sand');
+    assert.equal(cardThemeForCategory('Career'), 'peach-linen');
+    assert.equal(cardThemeForCategory('Lifestyle'), 'velvet-fade');
+    assert.equal(cardThemeForCategory('Data & AI'), 'cobalt-ice');
+    assert.equal(cardThemeForCategory('Media'), 'chrome-rose');
+    for (const cat of categories) {
+      assert.ok(cardThemeForCategory(cat.name));
+    }
+  });
+
   it('defines a CSP-safe SVG data URI with explicit dimensions', () => {
     assert.ok(STAR_LOGO_SVG_URI.startsWith('data:image/svg+xml'));
     const decoded = decodeURIComponent(STAR_LOGO_SVG_URI);
