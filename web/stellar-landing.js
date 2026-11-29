@@ -10,7 +10,6 @@ import {
   getPinnedElementScrollTop,
 } from './stellar-math.js';
 import { renderArtMarkup } from './stellar-art.js';
-import { mountChromeStar3D } from './chrome-star.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -86,7 +85,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
   const showreelReplay = document.getElementById('showreel-replay');
   const sceneButtons = Array.from(root.querySelectorAll('[data-scene-btn]'));
 
-  let chromeStarHandle = null;
   let ctxGSAP = null;
   let tourActive = false;
   let tourProgress = 0;
@@ -926,12 +924,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
   window.addEventListener('pointerdown', onPointer, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
 
-  // Mount Three.js Chrome Star inside finale right-hand wrap
-  const chromeStarHost = document.getElementById('finale-chrome-star');
-  if (chromeStarHost) {
-    chromeStarHandle = mountChromeStar3D(chromeStarHost, { reducedMotion: isReducedMotion });
-  }
-
   return {
     activate() {
       if (isActiveRoute) return;
@@ -972,7 +964,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     },
     destroy() {
       this.deactivate();
-      chromeStarHandle?.destroy();
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouch);
       window.removeEventListener('keydown', onKey);

@@ -185,6 +185,19 @@ const LOGO_THEMES = {
     scale: 0.96,
     speed: 0.65,
   },
+  finale: {
+    colorBack: '#00000000',
+    colorTint: '#d1e3dd',
+    softness: 0.14,
+    repetition: 2.6,
+    shiftRed: 0.34,
+    shiftBlue: 0.22,
+    distortion: 0.16,
+    contour: 0.56,
+    angle: 96,
+    scale: 0.92,
+    speed: 0.88,
+  },
 };
 
 let processedMaskPromise = null;
