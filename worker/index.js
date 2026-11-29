@@ -87,7 +87,7 @@ async function seed(db) {
     const id = 'sample-' + handle;
     return [
       db.prepare('INSERT OR IGNORE INTO people (id,handle,name,program) VALUES (?,?,?,?)').bind(id, id, name, program),
-      db.prepare('INSERT OR IGNORE INTO offers VALUES (?,?,?,?,?,?,?,?)').bind(id, id, title, category, wants, description, minutes, 0),
+      db.prepare('INSERT OR IGNORE INTO offers (id,person_id,title,category,wants,description,minutes,created) VALUES (?,?,?,?,?,?,?,?)').bind(id, id, title, category, wants, description, minutes, 0),
     ];
   }));
 }
@@ -130,7 +130,8 @@ async function api(request, env, url) {
   const path = url.pathname;
   const method = request.method;
   const token = await publicToken(request);
-  const account = token && await db.prepare(`SELECT p.id,p.name,p.handle,p.program
+  const account = token && await db.prepare(`SELECT p.id,p.name,p.handle,p.program,
+    (SELECT COALESCE(SUM(amount),0) FROM ledger WHERE person_id=p.id) AS balance
     FROM sessions s JOIN people p ON p.id=s.person_id WHERE s.token=? AND s.expires>?`).bind(token, now()).first();
   if (method === 'POST' && (request.headers.get('sec-fetch-site') === 'cross-site' ||
     (request.headers.get('origin') && request.headers.get('origin') !== url.origin))) {
@@ -169,7 +170,7 @@ async function api(request, env, url) {
       id = crypto.randomUUID();
       const salt = random();
       const digest = await passwordDigest(password, salt);
-      const result = await db.prepare('INSERT INTO people VALUES (?,?,?,?,?,?) ON CONFLICT(handle) DO NOTHING')
+      const result = await db.prepare('INSERT INTO people (id,handle,name,program,salt,digest) VALUES (?,?,?,?,?,?) ON CONFLICT(handle) DO NOTHING')
         .bind(id, handle, name, program, salt, digest).run();
       if (!result.meta.changes) fail(409, 'That username is already taken.');
     } else {
@@ -183,7 +184,7 @@ async function api(request, env, url) {
     const hash = hex(await crypto.subtle.digest('SHA-256', encoder.encode(session)));
     await db.batch([
       db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').bind(now(), token),
-      db.prepare('INSERT INTO sessions VALUES (?,?,?)').bind(hash, id, now() + age),
+      db.prepare('INSERT INTO sessions (token,person_id,expires) VALUES (?,?,?)').bind(hash, id, now() + age),
     ]);
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(request, session, age) });
   }
@@ -214,7 +215,7 @@ async function api(request, env, url) {
     const minutes = Number(body.minutes);
     if (!categoryNames.has(category) || ![30,45,60,90].includes(minutes)) fail(400, 'Choose a category and session length.');
     const id = crypto.randomUUID();
-    await db.prepare('INSERT INTO offers VALUES (?,?,?,?,?,?,?,?)')
+    await db.prepare('INSERT INTO offers (id,person_id,title,category,wants,description,minutes,created) VALUES (?,?,?,?,?,?,?,?)')
       .bind(id, account.id, title, category, wants, description, minutes, now()).run();
     return json({ id }, 201);
   }
@@ -259,7 +260,7 @@ async function api(request, env, url) {
       const note = field(body, 'note', 0, 250);
       if (!Number.isInteger(rating) || rating < 1 || rating > 5) fail(400, 'Choose a rating between 1 and 5.');
       if (swap.state !== 'completed') fail(409, 'Complete the exchange before giving feedback.');
-      result = await db.prepare('INSERT INTO feedback VALUES (?,?,?,?) ON CONFLICT DO NOTHING').bind(id, account.id, rating, note).run();
+      result = await db.prepare('INSERT INTO feedback (swap_id,author_id,rating,note) VALUES (?,?,?,?) ON CONFLICT DO NOTHING').bind(id, account.id, rating, note).run();
     } else {
       const action = body.action;
       if (owner && ['accept','decline'].includes(action)) {

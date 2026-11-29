@@ -62,11 +62,11 @@ function renderPage() {
 
   const header = byId('app-header');
   const footer = byId('app-footer');
-  if (header) header.hidden = page === 'landing';
+  if (header) header.classList.toggle('is-landing', page === 'landing');
   if (footer) footer.hidden = page === 'landing';
 
   document.querySelectorAll('.view').forEach(section => { section.hidden = section.id !== page; });
-  document.querySelectorAll('nav a').forEach(link => {
+  document.querySelectorAll('#app-header nav a').forEach(link => {
     if (link.hash === '#' + page) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
@@ -89,7 +89,7 @@ function renderLoginPanel() {
   if (account) {
     panel.innerHTML = `<div class="meta">Signed in as</div>
       <h2>${esc(account.name)}</h2>
-      <p>Your wallet has <strong>${esc(account.balance ?? 100)} SkillCoins</strong> ready to book or teach sessions.</p>
+      <p>Your wallet has <strong>${esc(account.balance ?? 0)} SkillCoins</strong> ready to book or teach sessions.</p>
       <div class="user-action"><button type="button" class="primary" data-action="goto" data-target="discover">Open Marketplace</button>
       <button type="button" class="secondary" data-action="goto" data-target="exchanges">My exchanges</button>
       <button type="button" class="quiet" data-action="logout">Sign out</button></div>`;
@@ -133,8 +133,8 @@ function renderLoginPanel() {
 function renderAccount() {
   const account = state.data?.account;
   byId('account').innerHTML = account
-    ? `<span class="account-name" title="${esc(account.name)}">${esc(account.name)}</span><button class="secondary" data-action="logout">Sign out</button>`
-    : '<button class="secondary" data-action="login">Sign in</button><button class="primary" data-action="register">Join</button>';
+    ? `<span class="account-name" title="${esc(account.name)}">${esc(account.name)}</span><button class="secondary pill-action-btn" data-action="logout">Sign out</button>`
+    : '<button class="secondary pill-action-btn" data-action="login">Sign in</button><button class="pill-cta-btn" data-action="register">Get Started</button>';
 }
 function categoryOptions() {
   return categoryGroups.map(group => `<optgroup label="${esc(group.label)}">
@@ -464,7 +464,11 @@ function viewOffer(offer) {
     field.firstElementChild.disabled = !trade;
     field.firstElementChild.required = trade;
   });
-  bindForm('swaps', body => ({ ...body, offer_id: offer.id, scheduled: new Date(body.scheduled).toISOString() }), async () => {
+  bindForm('swaps', body => {
+    const ms = Date.parse(body.scheduled);
+    if (!Number.isFinite(ms)) throw new Error('Choose a valid date and time.');
+    return { ...body, offer_id: offer.id, scheduled: new Date(ms).toISOString() };
+  }, async () => {
     toast('Session request sent.');
     navigate('exchanges');
     if (state.page === 'exchanges') await loadDashboard();
@@ -531,7 +535,7 @@ document.addEventListener('click', async event => {
       byId('search').focus();
     }
     if (action === 'view-offer') {
-      const offer = state.data.offers.find(item => item.id === id);
+      const offer = state.data?.offers.find(item => item.id === id);
       if (offer) viewOffer(offer);
     }
     if (action === 'feedback') feedback(id);
@@ -560,6 +564,7 @@ initializeFilters();
 byId('search').addEventListener('input', () => renderOffers());
 byId('category-select').addEventListener('change', event => selectCategory(event.target.value));
 window.addEventListener('hashchange', () => {
+  if (dialog.open) dialog.close();
   renderPage();
   window.scrollTo(0, 0);
 });

@@ -10,10 +10,10 @@
   <script src="/app.js" type="module"></script>
 </head>
 <body>
-  <header id="app-header" class="topbar" hidden>
-    <div class="shell header-inner">
-      <a class="brand" href="#landing"><span class="brand-icon paper-logo-host" data-paper-logo="cobalt" aria-hidden="true"><span class="paper-logo-fallback">✦</span></span><span>SkillSwap</span></a>
-      <nav aria-label="Main navigation">
+  <header id="app-header" class="site-nav">
+    <div class="floating-pill site-pill">
+      <a class="brand pill-brand" href="#landing"><span class="brand-icon paper-logo-host" data-paper-logo="cobalt" aria-hidden="true"><span class="paper-logo-fallback">✦</span></span><span>SkillSwap</span></a>
+      <nav aria-label="Main navigation" class="site-nav-links">
         <a href="#landing">Showcase</a>
         <a href="#discover">Explore skills</a>
         <a href="#matches">Matches</a>
@@ -43,28 +43,10 @@
         <button type="button" id="orb-skip" class="orb-skip-btn">Skip Intro</button>
       </div>
 
-      <!-- Floating Pill Navbar across Stellar Showcase -->
-      <header id="floating-nav" class="floating-nav">
-        <nav aria-label="Showcase navigation" class="floating-pill">
-          <button type="button" class="pill-logo-btn" data-scene-link="1" aria-label="SkillSwap top">
-            <span class="pill-logo-mark paper-logo-host" data-paper-logo="obsidian" aria-hidden="true">
-              <span class="paper-logo-fallback">✦</span>
-            </span>
-          </button>
-          <ul class="pill-links">
-            <li><button type="button" data-scene-link="1">Overview</button></li>
-            <li><button type="button" data-scene-link="3">Vortex</button></li>
-            <li><button type="button" data-scene-link="5">Gallery</button></li>
-            <li><button type="button" data-scene-link="6">Orbit</button></li>
-            <li><button type="button" data-action="goto" data-target="discover">Marketplace</button></li>
-          </ul>
-          <button type="button" class="pill-cta-btn" data-action="get-started">Get Started</button>
-        </nav>
-      </header>
-
       <!-- Scene 2: Split Atmospheric Hero -->
       <section id="scene-hero" class="s-hero" aria-labelledby="landing-hero-title">
         <div class="s-film-grain" aria-hidden="true"></div>
+        <div class="hero-gradient-sweep" aria-hidden="true"></div>
         <div class="hero-ambient-aura" aria-hidden="true"></div>
         <div class="s-container hero-grid">
           <div class="hero-editorial">
@@ -266,6 +248,7 @@
 
       <!-- Scene 5b: Counter-Rotating Magnetic Orbit (Website Info & Multi-Ring Orbit) -->
       <section id="scene-orbit" class="s-orbit" aria-label="About SkillSwap and platform features">
+        <div class="orbit-gradient-aura" aria-hidden="true"></div>
         <div class="orbit-scene-heading">
           <span class="orbit-eyebrow">04 ABOUT SKILLSWAP</span>
           <h2>How peer skill exchange<br>works across campus</h2>
