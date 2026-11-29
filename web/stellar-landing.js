@@ -724,6 +724,7 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
       // Scene 6 Spatial Bento -> Full-Viewport Finale + Get Started -> Login redirect!
       if (finaleSection) {
         const card = finaleSection.querySelector('.finale-stage-card');
+        const bloom = finaleSection.querySelector('.finale-stage-bloom');
         const content = finaleSection.querySelector('.finale-stage-content');
         const glint = finaleSection.querySelector('.finale-stage-glint');
         const cornerDrift = [
@@ -754,6 +755,7 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
         const initialScale = (window.innerWidth || 1280) < 640 ? 0.58 : 0.4;
         tlFin
           .fromTo(card, { scale: initialScale, borderRadius: '44px' }, { scale: 1, borderRadius: '0px', duration: 0.48, ease: 'power3.inOut' }, 0.22)
+          .fromTo(bloom, { scale: 0.75, opacity: 0.42 }, { scale: 1.3, opacity: 0.85, duration: 0.5, ease: 'sine.inOut' }, 0.36)
           .fromTo(glint, { xPercent: -120, opacity: 0 }, { xPercent: 210, opacity: 0.7, duration: 0.35, ease: 'power2.inOut' }, 0.52)
           .fromTo(content, { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.32, ease: 'power3.out' }, 0.6)
           .to({}, { duration: 0.2 }, 0.94);
