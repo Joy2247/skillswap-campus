@@ -38,21 +38,21 @@ export function mountChromeStar3D(container, { reducedMotion = false } = {}) {
     renderer.toneMappingExposure = 1.32;
     renderer.domElement.className = 'chrome-star-canvas';
 
-    // High-contrast studio PMREM environment tinted in Velvet Fade (#1A1919 / #6E1E3B / #E8DFD0)
+    // High-contrast studio PMREM environment tinted in Stellar Indigo/Glacier (#111114 / #4F39F6 / #D1E3DD)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color('#1a1919');
+    envScene.background = new THREE.Color('#111114');
 
     const skyGeo = new THREE.SphereGeometry(18, 24, 16);
     const skyMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#9e6275'),
+      color: new THREE.Color('#6e7dab'),
       side: THREE.BackSide,
     });
     envScene.add(new THREE.Mesh(skyGeo, skyMat));
 
     const p1Geo = new THREE.PlaneGeometry(14, 6);
     const p1Mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#e8dfd0').multiplyScalar(4.8),
+      color: new THREE.Color('#d1e3dd').multiplyScalar(4.8),
       side: THREE.DoubleSide,
     });
     const p1 = new THREE.Mesh(p1Geo, p1Mat);
@@ -72,7 +72,7 @@ export function mountChromeStar3D(container, { reducedMotion = false } = {}) {
 
     const darkGeo = new THREE.PlaneGeometry(14, 8);
     const darkMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#1d171a'),
+      color: new THREE.Color('#14141c'),
       side: THREE.DoubleSide,
     });
     const darkStrip = new THREE.Mesh(darkGeo, darkMat);
@@ -118,7 +118,7 @@ export function mountChromeStar3D(container, { reducedMotion = false } = {}) {
     geometry.center();
 
     material = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#e8dfd0'),
+      color: new THREE.Color('#d1e3dd'),
       metalness: 0.92,
       roughness: 0.14,
       envMapIntensity: 1.9,
@@ -132,11 +132,11 @@ export function mountChromeStar3D(container, { reducedMotion = false } = {}) {
     keyLight.position.set(-4, 5, 6);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight('#e8dfd0', 2.1);
+    const fillLight = new THREE.DirectionalLight('#d1e3dd', 2.1);
     fillLight.position.set(5, 2, 5);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight('#6e1e3b', 2.8);
+    const rimLight = new THREE.DirectionalLight('#4f39f6', 2.8);
     rimLight.position.set(3, -5, 2);
     scene.add(rimLight);
 

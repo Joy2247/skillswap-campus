@@ -14,7 +14,7 @@ import { mountChromeStar3D } from './chrome-star.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const VORTEX_COLORS = ['#ffffff', '#bfffc7', '#e8dfd0', '#9e6275'];
+const VORTEX_COLORS = ['#ffffff', '#d8b4fe', '#d1e3dd', '#5762d5'];
 const SCROLL_INTERRUPT_KEYS = new Set([
   'ArrowUp',
   'ArrowDown',
@@ -349,13 +349,13 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
       const waveT = clamp01((p - 0.02) / 0.48);
       const waveAlpha = (1 - waveT) * 0.48;
       if (waveAlpha > 0.01) {
-        ctx.strokeStyle = `rgba(191, 255, 199, ${waveAlpha.toFixed(3)})`;
+        ctx.strokeStyle = `rgba(167, 139, 250, ${waveAlpha.toFixed(3)})`;
         ctx.lineWidth = 2.6 * (1 - waveT * 0.6);
         ctx.beginPath();
         ctx.arc(cx, cy, maxRadius * (0.06 + waveT * 1.15), 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(232, 223, 208, ${(waveAlpha * 0.68).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(209, 227, 221, ${(waveAlpha * 0.68).toFixed(3)})`;
         ctx.lineWidth = 1.5 * (1 - waveT * 0.6);
         ctx.beginPath();
         ctx.arc(cx, cy, maxRadius * (0.1 + waveT * 0.94), 0, Math.PI * 2);
@@ -367,9 +367,9 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     if (nebulaAlpha > 0.01) {
       const grad = ctx.createRadialGradient(cx, cy, maxRadius * 0.12, cx, cy, maxRadius * 1.2);
       grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(0.45, `rgba(110, 30, 59, ${nebulaAlpha.toFixed(3)})`);
-      grad.addColorStop(0.72, `rgba(191, 255, 199, ${(nebulaAlpha * 0.34).toFixed(3)})`);
-      grad.addColorStop(0.88, `rgba(158, 98, 117, ${(nebulaAlpha * 0.45).toFixed(3)})`);
+      grad.addColorStop(0.45, `rgba(79, 57, 246, ${nebulaAlpha.toFixed(3)})`);
+      grad.addColorStop(0.72, `rgba(167, 139, 250, ${(nebulaAlpha * 0.45).toFixed(3)})`);
+      grad.addColorStop(0.88, `rgba(110, 125, 171, ${(nebulaAlpha * 0.42).toFixed(3)})`);
       grad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -395,7 +395,7 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
 
       if (pt.isSparkleStar) {
         ctx.globalAlpha = pos.alpha * 0.34;
-        ctx.fillStyle = '#bfffc7';
+        ctx.fillStyle = '#c4b5fd';
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, pos.radius * 2 * pos.twinkleScale, 0, Math.PI * 2);
         ctx.fill();
@@ -445,10 +445,10 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     const timeSec = isReducedMotion ? 0 : (now - waveStart) * 0.001;
     const midY = h * 0.52;
     const waves = [
-      { amp: 44, freq: 0.0046, spd: 1.15, phase: 0, color: 'rgba(191, 255, 199, 0.72)', lw: 2.4 },
-      { amp: 34, freq: 0.0068, spd: -1.35, phase: 1.4, color: 'rgba(110, 30, 59, 0.6)', lw: 2.1 },
-      { amp: 24, freq: 0.0094, spd: 1.75, phase: 2.7, color: 'rgba(158, 98, 117, 0.5)', lw: 1.6 },
-      { amp: 16, freq: 0.0124, spd: -2.05, phase: 4.1, color: 'rgba(232, 223, 208, 0.54)', lw: 1.2 },
+      { amp: 44, freq: 0.0046, spd: 1.15, phase: 0, color: 'rgba(167, 139, 250, 0.76)', lw: 2.4 },
+      { amp: 34, freq: 0.0068, spd: -1.35, phase: 1.4, color: 'rgba(79, 57, 246, 0.68)', lw: 2.1 },
+      { amp: 24, freq: 0.0094, spd: 1.75, phase: 2.7, color: 'rgba(110, 125, 171, 0.54)', lw: 1.6 },
+      { amp: 16, freq: 0.0124, spd: -2.05, phase: 4.1, color: 'rgba(209, 227, 221, 0.58)', lw: 1.2 },
     ];
 
     for (const band of waves) {

@@ -148,7 +148,7 @@ void main() {
 const LOGO_THEMES = {
   chrome: {
     colorBack: '#00000000',
-    colorTint: '#e8dfd0',
+    colorTint: '#d1e3dd',
     softness: 0.2,
     repetition: 2.3,
     shiftRed: 0.28,
@@ -161,7 +161,7 @@ const LOGO_THEMES = {
   },
   cobalt: {
     colorBack: '#00000000',
-    colorTint: '#e8dfd0',
+    colorTint: '#d1e3dd',
     softness: 0.22,
     repetition: 2.2,
     shiftRed: 0.3,
@@ -174,7 +174,7 @@ const LOGO_THEMES = {
   },
   obsidian: {
     colorBack: '#00000000',
-    colorTint: '#1a1919',
+    colorTint: '#111114',
     softness: 0.24,
     repetition: 2.0,
     shiftRed: 0.14,
