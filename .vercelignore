@@ -1,0 +1,8 @@
+data/
+campusswap.sqlite*
+test/
+.openai/
+.vercel/
+dist/
+public/
+node_modules/

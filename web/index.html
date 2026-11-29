@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SkillSwap is a student-to-student marketplace for learning and teaching without money.">
+  <meta name="theme-color" content="#1A1919">
+  <title>SkillSwap | Campus Skill Exchange</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header id="app-header" class="topbar" hidden>
+    <div class="shell header-inner">
+      <a class="brand" href="#landing"><span class="brand-icon paper-logo-host" data-paper-logo="cobalt" aria-hidden="true"><span class="paper-logo-fallback">✦</span></span><span>SkillSwap</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#landing">Showcase</a>
+        <a href="#discover">Explore skills</a>
+        <a href="#matches">Matches</a>
+        <a href="#exchanges">My exchanges</a>
+      </nav>
+      <div class="account" id="account"></div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ================================================================ -->
+    <!-- STELLAR MOTION SHOWCASE LANDING PAGE (Default Route: #landing)  -->
+    <!-- Palette: #32292f, #575366, #6e7dab, #5762d5, #d1e3dd            -->
+    <!-- ================================================================ -->
+    <section id="landing" class="view landing-view" aria-label="SkillSwap showcase">
+      <!-- Scene 1: Radial Orb Intro -->
+      <div id="scene-orb" class="orb-overlay" role="dialog" aria-modal="false" aria-label="Intro animation">
+        <div class="orb-ambient">
+          <div class="orb-core"></div>
+          <div class="orb-ring orb-ring-mint" aria-hidden="true"></div>
+          <div class="orb-ring orb-ring-inner"></div>
+          <div class="orb-ring orb-ring-outer"></div>
+        </div>
+        <div class="orb-star paper-logo-host" data-paper-logo="chrome" aria-hidden="true">
+          <span class="paper-logo-fallback">✦</span>
+        </div>
+        <button type="button" id="orb-skip" class="orb-skip-btn">Skip Intro</button>
+      </div>
+
+      <!-- Floating Pill Navbar across Stellar Showcase -->
+      <header id="floating-nav" class="floating-nav">
+        <nav aria-label="Showcase navigation" class="floating-pill">
+          <button type="button" class="pill-logo-btn" data-scene-link="1" aria-label="SkillSwap top">
+            <span class="pill-logo-mark paper-logo-host" data-paper-logo="obsidian" aria-hidden="true">
+              <span class="paper-logo-fallback">✦</span>
+            </span>
+          </button>
+          <ul class="pill-links">
+            <li><button type="button" data-scene-link="1">Overview</button></li>
+            <li><button type="button" data-scene-link="3">Vortex</button></li>
+            <li><button type="button" data-scene-link="5">Gallery</button></li>
+            <li><button type="button" data-scene-link="6">Orbit</button></li>
+            <li><button type="button" data-action="goto" data-target="discover">Marketplace</button></li>
+          </ul>
+          <button type="button" class="pill-cta-btn" data-action="get-started">Get Started</button>
+        </nav>
+      </header>
+
+      <!-- Scene 2: Split Atmospheric Hero -->
+      <section id="scene-hero" class="s-hero" aria-labelledby="landing-hero-title">
+        <div class="s-film-grain" aria-hidden="true"></div>
+        <div class="hero-ambient-aura" aria-hidden="true"></div>
+        <div class="s-container hero-grid">
+          <div class="hero-editorial">
+            <h1 id="landing-hero-title" class="hero-headline">
+              <span class="hero-clip"><span class="hero-line">Learn.</span></span>
+              <span class="hero-clip"><span class="hero-line">Teach.</span></span>
+              <span class="hero-clip"><span class="hero-line">Exchange.</span></span>
+            </h1>
+            <p class="hero-sub hero-stagger">
+              SkillSwap is a campus platform where students exchange knowledge instead of money. Every student can publish what they teach and what they want to learn.
+            </p>
+            <div class="hero-cta-row hero-stagger">
+              <button type="button" class="s-btn-secondary" data-action="goto" data-target="discover">Explore Marketplace</button>
+              <button type="button" class="s-btn-primary" data-action="get-started">Get Started</button>
+            </div>
+            <div class="hero-badge-strip hero-stagger">
+              <span>01 THE IDEA</span>
+              <span>DIRECT TRADE</span>
+              <span>100 SKILLCOINS</span>
+              <span>SDG 4 TARGET 4.4</span>
+            </div>
+          </div>
+          <div class="hero-visual-col">
+            <div class="hero-stage-float">
+              <div class="hero-stage-card">
+                <div class="art-fill" data-art-slot="cobalt-sculpture"></div>
+                <div class="hero-skill-overlay">
+                  <div class="hero-skill-top">
+                    <span class="hero-skill-pill">02 HOW IT WORKS</span>
+                    <span class="hero-skill-sc">100 SC START</span>
+                  </div>
+                  <div class="hero-dual-swap">
+                    <div class="hero-swap-node">
+                      <small>STUDENT A</small>
+                      <strong>Teaches Python</strong>
+                      <span>Wants to learn Figma</span>
+                    </div>
+                    <div class="hero-swap-arrows" aria-hidden="true">⇄</div>
+                    <div class="hero-swap-node hero-swap-node-b">
+                      <small>STUDENT B</small>
+                      <strong>Teaches Figma</strong>
+                      <span>Wants to learn Python</span>
+                    </div>
+                  </div>
+                  <div class="hero-skill-peer">
+                    <span class="hero-peer-avatar" aria-hidden="true">SC</span>
+                    <div><strong>Direct Trade or SkillCoins</strong><small>2- &amp; 3-student matching circles</small></div>
+                  </div>
+                </div>
+                <div class="hero-stage-sheen" aria-hidden="true"></div>
+                <div class="hero-stage-rim" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-bottom-fade" aria-hidden="true"></div>
+      </section>
+
+      <!-- Scene 3: Seamless Gradient Blend + Opposing Marquee & Top Skill of the Month Credit-Card Deck -->
+      <section id="scene-marquee-deck" class="s-marquee-deck" aria-label="Top skill of the month showcase">
+        <div class="marquee-top-veil" aria-hidden="true"></div>
+        <div class="marquee-bg-rows" aria-hidden="true">
+          <div class="marquee-band marquee-row-a">
+            <div class="marquee-loop marquee-loop-left">
+              <span>Learn. Teach. Exchange. • 100 SC New Accounts • Direct Trade • </span>
+              <span>Learn. Teach. Exchange. • 100 SC New Accounts • Direct Trade • </span>
+            </div>
+          </div>
+          <div class="marquee-band marquee-row-b">
+            <div class="marquee-loop marquee-loop-right">
+              <span>Top Skill of the Month • 16 Categories • Smart Matching Circles • Verified Passes • </span>
+              <span>Top Skill of the Month • 16 Categories • Smart Matching Circles • Verified Passes • </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="deck-stage">
+          <div class="deck-cluster">
+            <div class="deck-card deck-card-left cc-theme-mint-glow">
+              <div class="deck-cc-head"><span class="deck-cc-brand">✦ SkillSwap</span><span class="deck-cc-pill">MATCHING CIRCLES</span></div>
+              <div class="deck-cc-body"><small>SMART ROUTING</small><strong>2- &amp; 3-Student Chains</strong></div>
+              <div class="deck-cc-foot"><span>NO MONEY NEEDED</span><span>AUTO-MATCHED</span></div>
+            </div>
+            <div class="deck-card deck-card-right cc-theme-cobalt-ice">
+              <div class="deck-cc-head"><span class="deck-cc-brand">✦ SkillSwap</span><span class="deck-cc-pill">STARTER WALLET</span></div>
+              <div class="deck-cc-body"><small>REWARD SYSTEM</small><strong>100 SC On Join</strong></div>
+              <div class="deck-cc-foot"><span>EARN BY TEACHING</span><span>SPEND LEARNING</span></div>
+            </div>
+            <div class="deck-card deck-card-tilted cc-theme-peach-linen">
+              <div class="deck-cc-head"><span class="deck-cc-brand">✦ SkillSwap</span><span class="deck-cc-pill">DIRECT TRADE</span></div>
+              <div class="deck-cc-body"><small>02 HOW IT WORKS</small><strong>Knowledge Over Money</strong></div>
+              <div class="deck-cc-foot"><span>PEERS ON CAMPUS</span><span>16 CATEGORIES</span></div>
+            </div>
+            <div class="deck-card deck-card-front cc-theme-chrome-rose">
+              <div class="deck-cc-ringseal" aria-hidden="true"></div>
+              <div class="deck-front-content">
+                <div class="deck-cc-head">
+                  <span class="deck-cc-brand"><span class="deck-front-star paper-logo-host" data-paper-logo="obsidian" aria-hidden="true"><span class="paper-logo-fallback">✦</span></span> SkillSwap</span>
+                  <span class="deck-cc-month-badge"><i class="mint-dot" aria-hidden="true"></i> TOP SKILL OF THE MONTH</span>
+                </div>
+                <div class="deck-cc-title-block">
+                  <span class="deck-front-tag">MOST WANTED · 60M · 50 SC</span>
+                  <h2>Data Visualisation</h2>
+                  <p class="deck-cc-wants">⇄ Wants Acoustic Guitar · 34 verified swaps</p>
+                </div>
+                <div class="deck-cc-bottom">
+                  <div class="deck-cc-holder"><small>TOP MENTOR</small><strong>ANANYA RAO · ★ 4.9</strong></div>
+                  <button type="button" class="deck-front-cta" data-action="goto" data-target="discover">
+                    Explore Skills →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 4: Dark Particle Burst Vortex (03 The problem and solution) -->
+      <section id="scene-vortex" class="s-vortex" aria-label="Problem and solution">
+        <div class="vortex-top-aura" aria-hidden="true"></div>
+        <canvas id="vortex-canvas" class="vortex-canvas" aria-hidden="true"></canvas>
+        <div class="vortex-center-anchor" aria-hidden="true">
+          <div class="vortex-flare"></div>
+          <div class="vortex-star-wrap">
+            <div class="vortex-star-logo paper-logo-host" data-paper-logo="chrome">
+              <span class="paper-logo-fallback">✦</span>
+            </div>
+          </div>
+        </div>
+        <h2 class="vortex-beyond">03 Solution</h2>
+        <div class="vortex-bottom-row">
+          <div class="vortex-paragraphs">
+            <p class="vortex-para">Paid courses can be expensive, mentors can be hard to find, and student talent often goes unused.</p>
+            <p class="vortex-para">SkillSwap makes peer-led learning more accessible by connecting complementary skills and rewarding teaching with SkillCoins.</p>
+          </div>
+          <div class="vortex-limits"><span>Reward</span><span>teaching</span></div>
+        </div>
+      </section>
+
+      <!-- Scene 4b: Kinetic Harmonic Wave (SDG 4 Target 4.4) -->
+      <section id="scene-wave" class="s-wave" aria-label="SDG 4 Quality Education">
+        <div class="wave-bg-glow" aria-hidden="true"></div>
+        <canvas id="wave-canvas" class="wave-canvas" aria-hidden="true"></canvas>
+        <div class="wave-star-bg paper-logo-host" data-paper-logo="chrome" aria-hidden="true">
+          <span class="paper-logo-fallback">✦</span>
+        </div>
+        <div class="wave-content">
+          <div class="wave-pill">SDG 4 / QUALITY EDUCATION</div>
+          <div class="wave-manifesto">
+            <p class="wave-kinetic-line">Everyone has something to teach</p>
+            <p class="wave-kinetic-line">and something to learn.</p>
+            <p class="wave-kinetic-line wave-kinetic-accent">Supporting relevant skills</p>
+            <p class="wave-kinetic-line">for employment &amp; growth (4.4).</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 5: Glacier Horizontal Triptych (02 How it works Trio) -->
+      <section id="scene-triptych" class="s-triptych" aria-label="How SkillSwap works">
+        <div class="triptych-track">
+          <article class="triptych-panel">
+            <div class="triptych-frame">
+              <div class="triptych-inner" data-art-slot="cobalt-sculpture"></div>
+              <div class="triptych-shade"></div>
+              <div class="triptych-label">
+                <span>01 / DIRECT TRADE</span>
+                <h3>Skill for Skill</h3>
+                <p class="triptych-wants">Offer a skill you know in return for a peer learning session.</p>
+              </div>
+            </div>
+          </article>
+          <article class="triptych-panel">
+            <div class="triptych-frame">
+              <div class="triptych-inner" data-art-slot="glacier-templates"></div>
+              <div class="triptych-shade"></div>
+              <div class="triptych-label">
+                <span>02 / SKILLCOINS</span>
+                <h3>100 SC Start</h3>
+                <p class="triptych-wants">Earn credits by teaching; spend them learning across campus.</p>
+              </div>
+            </div>
+          </article>
+          <article class="triptych-panel">
+            <div class="triptych-frame">
+              <div class="triptych-inner" data-art-slot="cobalt-portal"></div>
+              <div class="triptych-shade"></div>
+              <div class="triptych-label">
+                <span>03 / MATCHING CIRCLES</span>
+                <h3>2–3 Way Chains</h3>
+                <p class="triptych-wants">Discover multi-student loops of complementary skills automatically.</p>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div class="triptych-progress-track" aria-hidden="true">
+          <div class="triptych-progress-fill"></div>
+        </div>
+      </section>
+
+      <!-- Scene 5b: Counter-Rotating Magnetic Orbit (Website Info & Multi-Ring Orbit) -->
+      <section id="scene-orbit" class="s-orbit" aria-label="About SkillSwap and platform features">
+        <div class="orbit-scene-heading">
+          <span class="orbit-eyebrow">04 ABOUT SKILLSWAP</span>
+          <h2>How peer skill exchange<br>works across campus</h2>
+          <p class="orbit-intro-lead">Students list what they teach and want to learn—swapping skills directly, joining 2–3 student matching circles, or booking sessions with 100 starter SkillCoins.</p>
+        </div>
+        <div class="orbit-arena">
+          <div class="orbit-ring-halo" aria-hidden="true"></div>
+          <div class="orbit-ring-outer" aria-hidden="true"></div>
+          <div class="orbit-ring-mid" aria-hidden="true"></div>
+          <div class="orbit-ring-mint" aria-hidden="true"></div>
+          <div class="orbit-ring-inner" aria-hidden="true"></div>
+          <div class="orbit-center-star paper-logo-host" data-paper-logo="chrome" aria-hidden="true">
+            <span class="paper-logo-fallback">✦</span>
+          </div>
+          <div class="orbit-card-grid">
+            <article class="orbit-cap-card" data-orbit-card="0">
+              <span class="cap-tag">ZERO COST</span>
+              <strong>Trade Skills</strong>
+              <h3>No Money Needed</h3>
+              <p>Exchange sessions directly skill-for-skill or pay exclusively with earned SkillCoins.</p>
+            </article>
+            <article class="orbit-cap-card" data-orbit-card="1">
+              <span class="cap-tag">STARTER WALLET</span>
+              <strong>100 SC</strong>
+              <h3>Instant Joining Bonus</h3>
+              <p>Every student starts with 100 SkillCoins to book a first peer learning session.</p>
+            </article>
+            <article class="orbit-cap-card" data-orbit-card="2">
+              <span class="cap-tag">SMART MATCH</span>
+              <strong>2–3 Way</strong>
+              <h3>Matching Circles</h3>
+              <p>Our matcher finds 2-student direct swaps and 3-student multi-way learning chains.</p>
+            </article>
+            <article class="orbit-cap-card" data-orbit-card="3">
+              <span class="cap-tag">DISCOVERY</span>
+              <strong>16 Cats</strong>
+              <h3>Live Campus Grid</h3>
+              <p>Browse coding, design, music, languages, lab tools, and exam prep passes.</p>
+            </article>
+            <article class="orbit-cap-card" data-orbit-card="4">
+              <span class="cap-tag">TRUSTED VERIFY</span>
+              <strong>2-Step</strong>
+              <h3>Dual Confirmation</h3>
+              <p>SkillCoins and ratings settle only when both students confirm a completed session.</p>
+            </article>
+            <article class="orbit-cap-card" data-orbit-card="5">
+              <span class="cap-tag">SKILL PASSES</span>
+              <strong>30–90m</strong>
+              <h3>Structured Cards</h3>
+              <p>Every listing displays clear duration, SkillCoin rate, desired trade, and mentor stats.</p>
+            </article>
+          </div>
+        </div>
+        <div class="orbit-info-ribbon" aria-label="SkillSwap key facts">
+          <span>✦ Free student accounts</span>
+          <span>⇄ Direct 1-to-1 &amp; 3-way swaps</span>
+          <span>● Verified SkillCoin ledger</span>
+        </div>
+      </section>
+
+      <!-- Scene 5c: Three Opposing Parallax Random Skill Credit-Card Columns -->
+      <section id="scene-parallax" class="s-parallax" aria-label="Random campus skill cards">
+        <div class="s-parallax-glow" aria-hidden="true"></div>
+        <div class="parallax-header">
+          <span>VISIONX 2026 / RANDOM SKILL PASSES</span>
+          <h2>Learn. Teach. Exchange.</h2>
+        </div>
+        <div class="parallax-columns">
+          <div class="par-col par-col-0">
+            <article class="par-tile par-cc-card cc-theme-chrome-rose">
+              <div class="par-cc-top"><span class="par-cc-brand">✦ SkillSwap</span><span class="par-skill-cat">DATA VIZ</span><span class="par-skill-dur">60M · 50 SC</span></div>
+              <div class="par-tile-caption"><strong>Data Visualisation</strong><span>⇄ Wants Acoustic Guitar</span></div>
+              <div class="par-cc-foot"><span>ANANYA RAO</span><span>★ 4.9</span></div>
+            </article>
+            <article class="par-tile par-cc-card cc-theme-mint-glow">
+              <div class="par-cc-top"><span class="par-cc-brand">✦ SkillSwap</span><span class="par-skill-cat">DESIGN</span><span class="par-skill-dur">45M · 38 SC</span></div>
+              <div class="par-tile-caption"><strong>Figma Prototyping</strong><span>⇄ Wants Python Basics</span></div>
+              <div class="par-cc-foot"><span>MEERA IYER</span><span>★ 4.9</span></div>
+            </article>
+            <article class="par-tile par-cc-card cc-theme-bone-sand">
+              <div class="par-cc-top"><span class="par-cc-brand">✦ SkillSwap</span><span class="par-skill-cat">MATHS</span><span class="par-skill-dur">60M · 50 SC</span></div>
+              <div class="par-tile-caption"><strong>Linear Algebra</strong><span>⇄ Wants UI Critiques</span></div>
+              <div class="par-cc-foot"><span>ROHAN VERMA</span><span>★ 4.8</span></div>
+            </article>
+          </div>
+          <div class="par-col par-col-1">
+            <article class="par-tile par-cc-card cc-theme-cobalt-ice">
+              <div class="par-cc-top"><span class="par-cc-brand">✦ SkillSwap</span><span class="par-skill-cat">CODING</span><span class="par-skill-dur">60M · 50 SC</span></div>
+              <div class="par-tile-caption"><strong>Python &amp; APIs</strong><span>⇄ Wants Video Editing</span></div>
+              <div class="par-cc-foot"><span>KABIR SHAH</span><span>★ 5.0</span></div>
+            </article>
+            <article class="par-tile par-cc-card cc-theme-peach-linen">
+              <div class="par-cc-top"><span class="par-cc-brand">✦ SkillSwap</span><span class="par-skill-cat">MUSIC</span><span class="par-skill-dur">45M · 38 SC</span></div>
+              <div class="par-tile-caption"><strong>Acoustic Guitar</strong><span>⇄ Wants SQL Queries</span></div>
+              <div class="par-cc-foot"><span>TARA SEN</span><span>★ 4.9</span></div>
+            </article>
+            <article class="par-tile par-cc-card cc-theme-velvet-fade">
+              <div class="par-cc-top"><span class="par-cc-brand">✦ SkillSwap</span><span class="par-skill-cat">MEDIA</span><span class="par-skill-dur">60M · 50 SC</span></div>
+              <div class="par-tile-caption"><strong>Video Color Grading</strong><span>⇄ Wants React Hooks</span></div>
+              <div class="par-cc-foot"><span>DEV PATEL</span><span>★ 4.8</span></div>
+            </article>
+          </div>
+          <div class="par-col par-col-2">
+            <article class="par-tile par-cc-card cc-theme-mint-glow">
+              <div class="par-cc-top"><span class="par-cc-brand">✦ SkillSwap</span><span class="par-skill-cat">LANGUAGE</span><span class="par-skill-dur">30M · 25 SC</span></div>
+              <div class="par-tile-caption"><strong>Conversational Spanish</strong><span>⇄ Wants Excel Modeling</span></div>
+              <div class="par-cc-foot"><span>SOFIA KHAN</span><span>★ 4.9</span></div>
+            </article>
+            <article class="par-tile par-cc-card cc-theme-chrome-rose">
+              <div class="par-cc-top"><span class="par-cc-brand">✦ SkillSwap</span><span class="par-skill-cat">3D &amp; CAD</span><span class="par-skill-dur">90M · 75 SC</span></div>
+              <div class="par-tile-caption"><strong>Blender Lighting</strong><span>⇄ Wants Public Speaking</span></div>
+              <div class="par-cc-foot"><span>ARJUN NAIR</span><span>★ 4.7</span></div>
+            </article>
+            <article class="par-tile par-cc-card cc-theme-cobalt-ice">
+              <div class="par-cc-top"><span class="par-cc-brand">✦ SkillSwap</span><span class="par-skill-cat">SPEAKING</span><span class="par-skill-dur">45M · 38 SC</span></div>
+              <div class="par-tile-caption"><strong>Pitch Storytelling</strong><span>⇄ Wants Figma Tokens</span></div>
+              <div class="par-cc-foot"><span>NINA JOSHI</span><span>★ 5.0</span></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 6: Spatial Bento Zoom Finale (Top Skills of Week / Month / Year in Background) -> Login Redirect -->
+      <section id="scene-finale" class="s-finale" aria-label="Spatial gallery finale">
+        <article class="bento-corner bento-corner-tl bento-cc cc-theme-mint-glow" aria-hidden="true">
+          <div class="bento-cc-head"><span>✦ SkillSwap</span><span class="bento-cc-rank">TOP SKILL · WEEK</span></div>
+          <strong class="bento-cc-title">Figma Systems</strong>
+          <small class="bento-cc-meta">Meera Iyer · ★ 4.9 · 14 swaps</small>
+        </article>
+        <article class="bento-corner bento-corner-tr bento-cc cc-theme-chrome-rose" aria-hidden="true">
+          <div class="bento-cc-head"><span>✦ SkillSwap</span><span class="bento-cc-rank">TOP SKILL · MONTH</span></div>
+          <strong class="bento-cc-title">Data Visualisation</strong>
+          <small class="bento-cc-meta">Ananya Rao · ★ 4.9 · 34 swaps</small>
+        </article>
+        <article class="bento-corner bento-corner-bl bento-cc cc-theme-velvet-fade" aria-hidden="true">
+          <div class="bento-cc-head"><span>✦ SkillSwap</span><span class="bento-cc-rank">TOP SKILL · YEAR</span></div>
+          <strong class="bento-cc-title">Python &amp; AI Lab</strong>
+          <small class="bento-cc-meta">Kabir Shah · ★ 5.0 · 118 swaps</small>
+        </article>
+        <article class="bento-corner bento-corner-br bento-cc cc-theme-bone-sand" aria-hidden="true">
+          <div class="bento-cc-head"><span>✦ SkillSwap</span><span class="bento-cc-rank">ALL-ACCESS PASS</span></div>
+          <strong class="bento-cc-title">100 Starter SC</strong>
+          <small class="bento-cc-meta">16 Categories · Direct &amp; Circle Swaps</small>
+        </article>
+
+        <div class="finale-stage-card">
+          <div class="finale-stage-glint" aria-hidden="true"></div>
+          <div class="finale-stage-bloom" aria-hidden="true"></div>
+          <div id="finale-chrome-star" class="finale-chrome-star" aria-hidden="true">
+            <svg viewBox="0 0 120 120" class="chrome-star-fallback" aria-hidden="true">
+              <defs>
+                <linearGradient id="cs-fb" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="50%" stop-color="#e8dfd0"/>
+                  <stop offset="100%" stop-color="#6e1e3b"/>
+                </linearGradient>
+              </defs>
+              <path d="M60 4C64 38 82 56 116 60C82 64 64 82 60 116C56 82 38 64 4 60C38 56 56 38 60 4Z" fill="url(#cs-fb)"/>
+            </svg>
+          </div>
+          <div class="finale-stage-content">
+            <h2>Learn. Teach.<br>Exchange.</h2>
+            <p class="finale-sub">Supports skills for employment and entrepreneurship (SDG 4 Target 4.4). Claim your 100 starter SkillCoins.</p>
+            <div class="finale-cta-group">
+              <button type="button" id="finale-get-started" class="finale-get-started" data-action="get-started">
+                Get Started →
+              </button>
+              <button type="button" class="finale-browse-btn" data-action="goto" data-target="discover">
+                Browse Skills
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- DEDICATED LOGIN / REGISTER VIEW (#login)                          -->
+    <!-- ================================================================ -->
+    <section id="login" class="view interior shell" aria-labelledby="login-title" hidden>
+      <div class="page-head">
+        <span class="impact-kicker">SKILLSWAP CAMPUS ACCESS</span>
+        <h1 id="login-title">Sign in or create your pass</h1>
+        <p>Start with 100 SkillCoins to request sessions or list a craft you want to teach peers.</p>
+      </div>
+      <div class="login-layout">
+        <div class="card login-card" id="login-panel"></div>
+        <aside class="card login-aside">
+          <h3>How your pass works</h3>
+          <ol class="login-steps">
+            <li>List a 30–90 minute skill you can teach and pick what you want in return.</li>
+            <li>Discover mutual 2-student &amp; 3-student circles matched automatically.</li>
+            <li>Trade skill-for-skill at zero cost or spend &amp; earn SkillCoins with verified completion.</li>
+          </ol>
+          <button type="button" class="secondary" data-action="goto" data-target="discover">Explore marketplace without signing in</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- LIVE MARKETPLACE VIEW (#discover)                                -->
+    <!-- ================================================================ -->
+    <section id="discover" class="view shell" aria-labelledby="discovery-title" hidden>
+      <div class="hero">
+        <div class="skill-stage">
+          <div class="orbit-surface" tabindex="0" role="group" aria-label="Rotating skill cards. Drag, swipe or use the left and right arrow keys to turn the cards.">
+            <div class="orbit-posters" aria-hidden="true"></div>
+            <div class="pass-anchor" aria-hidden="true">
+              <div class="skill-pass">
+                <div class="pass-face pass-front">
+                  <span class="pass-brand"><b class="paper-logo-host" data-paper-logo="chrome" aria-hidden="true"><span class="paper-logo-fallback">✦</span></b> SkillSwap</span>
+                  <span class="pass-seal"></span>
+                  <div class="pass-type"><small class="pass-label">Featured skill</small><strong class="pass-title">Python Basics</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span id="featured-description" class="sr-only">Featured skill, Python Basics</span>
+          <div class="orbit-controls">
+            <span class="drag-hint" aria-hidden="true"><span class="hint-pointer">Drag to rotate</span><span class="hint-touch">Swipe to rotate</span></span>
+            <button type="button" id="orbit-previous" aria-label="Previous skill cards" title="Previous skill cards">‹</button>
+            <button type="button" id="orbit-next" aria-label="Next skill cards" title="Next skill cards">›</button>
+            <button type="button" id="orbit-play" aria-label="Pause animation" title="Pause animation"><span aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <div class="hero-copy">
+          <div class="event"><span aria-hidden="true">✳</span> VISIONX 2026 · CAMPUS SKILL EXCHANGE</div>
+          <h1 id="discovery-title">Teach what you know.<br><em>Learn what you want.</em></h1>
+          <p>Trade skills with other students or book a peer-led session with SkillCoins. No money required.</p>
+          <div class="hero-actions">
+            <button class="primary" data-action="browse">Explore skills</button>
+            <button class="hero-secondary" data-action="offer">＋ Post a skill</button>
+          </div>
+        </div>
+      </div>
+      <section class="market" aria-labelledby="market-title">
+        <div class="section-head">
+          <div><h2 id="market-title" tabindex="-1">Explore skills</h2><p>Find something new to learn from a fellow student.</p></div>
+          <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search skills or students" aria-label="Search skills or students"></label>
+        </div>
+        <div class="market-layout market-layout-wide">
+          <div class="category-strip-wrap" aria-labelledby="categories-title">
+            <h3 id="categories-title" class="sr-only">Categories</h3>
+            <div id="filters" class="category-pill-strip"></div>
+          </div>
+          <div class="market-toolbar">
+            <label class="mobile-filter"><span>Category</span><select id="category-select"></select></label>
+          </div>
+          <div class="market-results">
+            <div class="results-head"><h3 id="results-title">All skills</h3><span class="count" id="count" role="status"></span></div>
+            <div class="offer-grid" id="offers" aria-labelledby="results-title"><p>Loading skills…</p></div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="matches" class="view interior shell" aria-labelledby="matches-title" hidden>
+      <div class="page-head"><h1 id="matches-title">Matching circles</h1><p>See who can teach one another. SkillSwap looks for circles of two or three students by comparing offered skills with what each person wants to learn.</p></div>
+      <div class="match-grid" id="match-list"></div>
+    </section>
+
+    <section id="exchanges" class="view interior shell" aria-labelledby="exchanges-title" hidden>
+      <div class="page-head"><h1 id="exchanges-title">My exchanges</h1><p>Manage requests, confirm sessions, and track your SkillCoins.</p></div>
+      <div id="dashboard"></div>
+    </section>
+  </main>
+
+  <footer id="app-footer" class="shell footer" hidden>
+    <a class="brand" href="#landing"><span class="brand-icon paper-logo-host" data-paper-logo="cobalt" aria-hidden="true"><span class="paper-logo-fallback">✦</span></span> SkillSwap</a>
+    <span>Built for VisionX 2026</span>
+  </footer>
+
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

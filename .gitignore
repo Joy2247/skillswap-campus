@@ -1,0 +1,6 @@
+dist/
+data/
+public/
+.vercel/
+
+node_modules/

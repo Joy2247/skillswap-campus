@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { categories } from '../shared/categories.js';
+import { openDatabase } from '../scripts/database.mjs';
+
+const { default: worker } = await import('../dist/server/index.js');
+
+function setup() {
+  const env = { DB: openDatabase(':memory:') };
+  async function call(path, { body, session, status = 200 } = {}) {
+    const request = new Request('https://skillswap.test' + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: {
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json', Origin: 'https://skillswap.test' }),
+        ...(session ? { Cookie: session } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const response = await worker.fetch(request, env);
+    const data = await response.json();
+    if (status !== null) assert.equal(response.status, status, JSON.stringify(data));
+    return { data, status: response.status, session: response.headers.get('Set-Cookie')?.split(';')[0] };
+  }
+  const register = (username, status = 200) => call('/api/register', {
+    status, body: { username, password: 'test-only-password', name: username, programme: 'Computer Science' },
+  });
+  const offer = async (session, title, skill) => (await call('/api/offers', {
+    session, status: 201, body: { title, category: 'Tech', skill_to_learn: skill, description: 'Bring a laptop and try a guided exercise.', minutes: 60 },
+  })).data.id;
+  const balance = async session => (await call('/api/dashboard', { session })).data.balance;
+  const action = (id, session, action, status = 200) => call('/api/swaps/' + id + '/action', { session, status, body: { action } });
+  return { call, register, offer, balance, action };
+}
+
+test('seeded example circle, two-person and three-person live matches, and session cookies', async () => {
+  const { call, register, offer } = setup();
+  const first = await call('/api/discover');
+  assert.deepEqual(new Set(first.data.offers.map(offer => offer.category)), new Set(categories.map(category => category.name)));
+  assert.equal(first.data.offers.length, categories.length);
+  assert.deepEqual(first.data.mostWanted, { skill: 'Data Visualisation', learners: 2, sample: 1 });
+  assert.equal(first.data.matches[0].length, 3);
+  assert.deepEqual(first.data.impact, { completed: 0, minutes: 0, members: 0 });
+  await call('/api/dashboard', { status: 401 });
+  const a = (await register('alpha')).session;
+  const b = (await register('beta')).session;
+  const c = (await register('gamma')).session;
+  await register('ALPHA', 409);
+  await call('/api/offers', { session: a, status: 201, body: { title: 'Campus Ecology', category: 'Environment', skill_to_learn: 'Python', description: 'Build a basic campus observation checklist.', minutes: 45 } });
+  await call('/api/offers', { session: a, status: 400, body: { title: 'Invalid category', category: 'Unknown', skill_to_learn: 'Python', description: 'Build a basic campus observation checklist.', minutes: 45 } });
+  await offer(a, 'SQL', 'TypeScript');
+  await offer(b, 'TypeScript', 'UI Design');
+  await offer(b, 'TypeScript', 'sql');
+  await offer(c, 'UI Design', 'SQL');
+  const match = (await call('/api/discover', { session: a })).data;
+  assert.equal(match.account.handle, 'alpha');
+  assert.deepEqual(match.mostWanted, { skill: 'SQL', learners: 2, sample: 0 });
+  assert(match.offers.some(row => row.title === 'Campus Ecology' && row.category === 'Environment' && !row.sample));
+  assert(match.matches.some(cycle => cycle.length === 3 && cycle.every(row => !row.sample)));
+  assert(match.matches.some(cycle => cycle.length === 2 && cycle.every(row => !row.sample)));
+  await call('/api/logout', { session: a, body: {} });
+  await call('/api/dashboard', { session: a, status: 401 });
+  const login = await call('/api/login', { body: { username: 'alpha', password: 'test-only-password' } });
+  assert.equal((await call('/api/discover', { session: login.session })).data.account.handle, 'alpha');
+});
+
+test('against the same wallet, simultaneous requests cannot overspend or double-reserve', async () => {
+  const { call, register, offer, balance, action } = setup();
+  const teacher = (await register('teacher')).session;
+  const learner = (await register('learner')).session;
+  const offers = await Promise.all(['Algorithms', 'SQL', 'JavaScript'].map(title => offer(teacher, title, 'Math')));
+  const scheduled = new Date(Date.now() + 60000).toISOString();
+  const request = (offer_id, status = 201) => call('/api/swaps', { status, session: learner, body: { offer_id, scheduled, mode: 'credits' } });
+  const first = (await request(offers[0])).data.id;
+  await request(offers[0], 409);
+  assert.equal(await balance(learner), 50);
+  const competing = await Promise.all([request(offers[1], null), request(offers[2], null)]);
+  assert.deepEqual(competing.map(result => result.status).sort(), [201, 409]);
+  const blockedOffer = offers[competing[0].status === 409 ? 1 : 2];
+  assert.equal(await balance(learner), 0);
+  await action(first, teacher, 'decline');
+  await action(first, teacher, 'decline', 409);
+  assert.equal(await balance(learner), 50);
+  await request(blockedOffer);
+  assert.equal(await balance(learner), 0);
+  assert.equal(await balance(teacher), 100);
+});
+
+test('authorization, two confirmations, one credit payout, feedback and measured impact', async t => {
+  const { call, register, offer, balance, action } = setup();
+  const teacher = (await register('teacher')).session;
+  const learner = (await register('learner')).session;
+  const stranger = (await register('stranger')).session;
+  const offer_id = await offer(teacher, 'Statistics', 'Python');
+  const start = Date.now() + 60000;
+  const { data } = await call('/api/swaps', { status: 201, session: learner, body: {
+    offer_id, mode: 'credits', scheduled: new Date(start).toISOString(),
+  } });
+  await action(data.id, stranger, 'accept', 404);
+  await action(data.id, learner, 'accept', 403);
+  await action(data.id, teacher, 'accept');
+  await action(data.id, learner, 'complete', 409);
+  t.mock.timers.enable({ apis: ['Date'], now: start + 1000 });
+  await action(data.id, learner, 'complete');
+  assert.equal(await balance(teacher), 100);
+  await action(data.id, learner, 'complete', 409);
+  await action(data.id, teacher, 'complete');
+  await action(data.id, teacher, 'complete', 409);
+  assert.equal(await balance(teacher), 150);
+  assert.equal(await balance(learner), 50);
+  const comment = { session: learner, body: { rating: 5, note: 'Clear explanations.' } };
+  await call('/api/swaps/' + data.id + '/feedback', comment);
+  await call('/api/swaps/' + data.id + '/feedback', { ...comment, status: 409 });
+  assert.equal((await call('/api/dashboard', { session: teacher })).data.swaps[0].peer_feedback, 'Clear explanations.');
+  const { data: discover } = await call('/api/discover');
+  assert.equal(discover.offers.find(item => item.id === offer_id).rating, 5);
+  assert.deepEqual(discover.impact, { completed: 1, minutes: 60, members: 3 });
+});
+
+test('credit-free trade, cancellation refund, and foreign-origin writes', async () => {
+  const { call, register, offer, balance, action } = setup();
+  const teacher = (await register('teacher')).session;
+  const learner = (await register('learner')).session;
+  const offer_id = await offer(teacher, 'SQL', 'Math');
+  const scheduled = new Date(Date.now() + 60000).toISOString();
+  const trade = (await call('/api/swaps', { status: 201, session: learner, body: {
+    offer_id, scheduled, mode: 'trade', skill_you_offer: 'Linear Algebra',
+  } })).data.id;
+  assert.equal(await balance(learner), 100);
+  await action(trade, learner, 'cancel');
+  const credit = (await call('/api/swaps', { status: 201, session: learner, body: {
+    offer_id, scheduled, mode: 'credits',
+  } })).data.id;
+  await action(credit, learner, 'cancel');
+  assert.equal(await balance(learner), 100);
+  const denied = await worker.fetch(new Request('https://skillswap.test/api/logout', {
+    method: 'POST', headers: { Origin: 'https://elsewhere.test' },
+  }), { DB: openDatabase(':memory:') });
+  assert.equal(denied.status, 403);
+});
+
+test('vercel function adapter forwards rewritten routes, cookies, and POST bodies', async () => {
+  process.env.CAMPUSSWAP_DB = ':memory:';
+  const { default: vercelFn } = await import('../api/index.js');
+
+  const discoverRes = await vercelFn.fetch(new Request('https://skillswap.vercel.app/api?__path=discover'));
+  assert.equal(discoverRes.status, 200);
+  const discoverData = await discoverRes.json();
+  assert.equal(discoverData.offers.length, categories.length);
+
+  const regRes = await vercelFn.fetch(new Request('https://skillswap.vercel.app/api?__path=register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://skillswap.vercel.app' },
+    body: JSON.stringify({
+      username: 'vercel_user', password: 'test-only-password', name: 'Vercel User', programme: 'CS',
+    }),
+  }));
+  assert.equal(regRes.status, 200);
+  const cookieHeader = regRes.headers.get('Set-Cookie');
+  assert.match(cookieHeader, /skillswap=/);
+  assert.match(cookieHeader, /Secure/);
+  const session = cookieHeader.split(';')[0];
+
+  const offerRes = await vercelFn.fetch(new Request('https://skillswap.vercel.app/api?__path=offers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://skillswap.vercel.app', Cookie: session },
+    body: JSON.stringify({
+      title: 'Edge Design', category: 'Design', skill_to_learn: 'Rust', description: 'Learn prototyping and grids cleanly.', minutes: 60,
+    }),
+  }));
+  assert.equal(offerRes.status, 201);
+
+  const foreignRes = await vercelFn.fetch(new Request('https://skillswap.vercel.app/api?__path=logout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+    body: '{}',
+  }));
+  assert.equal(foreignRes.status, 403);
+});
