@@ -7,6 +7,10 @@ function renderSideCard(tile, rankLabel, card) {
   rings.className = 'orbit-cc-rings';
   rings.setAttribute('aria-hidden', 'true');
 
+  const glint = document.createElement('span');
+  glint.className = 'cc-glint';
+  glint.setAttribute('aria-hidden', 'true');
+
   const head = document.createElement('div');
   head.className = 'orbit-cc-head';
   const brand = document.createElement('div');
@@ -50,7 +54,7 @@ function renderSideCard(tile, rankLabel, card) {
   catBadge.textContent = card.badge;
   foot.append(avatar, mentor, catBadge);
 
-  tile.append(rings, head, body, foot);
+  tile.append(rings, glint, head, body, foot);
 }
 
 /**

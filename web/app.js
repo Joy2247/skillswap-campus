@@ -187,6 +187,7 @@ function renderOffers({ animate = false } = {}) {
     const cost = Math.round(offer.minutes * 50 / 60);
     const cardTheme = CARD_THEMES[idx % CARD_THEMES.length];
     return `<article class="card offer-card cc-pass cc-theme-${esc(cardTheme)}">
+      <span class="cc-glint" aria-hidden="true"></span>
       <div class="card-top">
         <div class="cc-brand-left"><span class="cc-star-badge" aria-hidden="true">✦</span><span class="category-tag tone-${tone}">${esc(offer.category)}</span></div>
         <div class="cc-brand-right"><span class="cc-sc">${esc(offer.minutes)}M · ${esc(cost)} SC</span></div>
