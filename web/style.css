@@ -211,12 +211,30 @@ h1, h2, h3, p { margin: 0; }
 /* Art Panels (Zero inline HTML styles) */
 .art-fill, .art-panel, .art-svg { width: 100%; height: 100%; display: block; }
 .art-panel { position: relative; overflow: hidden; user-select: none; }
-.art-cobalt-sculpture { background: radial-gradient(circle at 28% 36%, rgba(209, 227, 221, 0.38) 0%, rgba(167, 139, 250, 0.34) 32%, rgba(79, 57, 246, 0.72) 66%, #000000 100%); }
-.art-glacier-templates { background: linear-gradient(135deg, #4f39f6 0%, #575366 48%, #000000 100%); }
-.art-periwinkle-deck { background: radial-gradient(circle at 52% 46%, #ffffff 0%, #d1e3dd 20%, #6e7dab 46%, #4f39f6 76%, #000000 100%); }
+.art-hero-spectrum {
+  background:
+    radial-gradient(circle at 18% 24%, rgba(56, 189, 248, 0.56) 0%, transparent 52%),
+    radial-gradient(circle at 82% 28%, rgba(244, 114, 182, 0.46) 0%, transparent 54%),
+    radial-gradient(circle at 52% 84%, rgba(45, 212, 191, 0.44) 0%, rgba(79, 57, 246, 0.78) 54%, #100c28 100%);
+}
+.art-cobalt-sculpture {
+  background:
+    radial-gradient(circle at 24% 30%, rgba(56, 189, 248, 0.55) 0%, transparent 54%),
+    radial-gradient(circle at 80% 70%, rgba(244, 114, 182, 0.48) 0%, rgba(79, 57, 246, 0.8) 58%, #100c26 100%);
+}
+.art-glacier-templates {
+  background:
+    radial-gradient(circle at 30% 25%, rgba(45, 212, 191, 0.48) 0%, transparent 54%),
+    linear-gradient(135deg, #38bdf8 0%, #4f39f6 52%, #18103c 100%);
+}
+.art-periwinkle-deck { background: radial-gradient(circle at 52% 46%, #ffffff 0%, #d1e3dd 20%, #6e7dab 46%, #4f39f6 76%, #141030 100%); }
 .art-glaze { position: absolute; inset: 0; background: linear-gradient(195deg, rgba(209, 227, 221, 0.34), transparent 55%, rgba(0, 0, 0, 0.78)); }
 .art-neural-mesh { background: radial-gradient(circle at 38% 50%, rgba(79, 57, 246, 0.42) 0%, rgba(87, 83, 102, 0.32) 48%, #000000 100%); }
-.art-cobalt-portal { background: radial-gradient(ellipse at 50% 42%, #ffffff 0%, #d1e3dd 18%, #6e7dab 44%, #4f39f6 72%, #000000 100%); }
+.art-cobalt-portal {
+  background:
+    radial-gradient(circle at 22% 80%, rgba(45, 212, 191, 0.45) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 42%, #ffffff 0%, #f5d0fe 20%, #a78bfa 46%, #4f39f6 74%, #140f36 100%);
+}
 .art-horizon-dunes { background: linear-gradient(180deg, #000000 0%, #575366 42%, #4f39f6 62%, #000000 84%, #000000 100%); }
 .art-bento-portrait { background: linear-gradient(145deg, #575366 0%, #000000 65%, #000000 100%); }
 .art-bento-glacier { background: radial-gradient(circle at 46% 48%, #ffffff 0%, #d1e3dd 26%, #6e7dab 58%, #000000 100%); }
@@ -907,7 +925,7 @@ dialog .user-action button[type="submit"].primary { width: auto; }
   .market-toolbar { display: block; }
   .mobile-filter { display: grid; gap: 3px; font-size: .875rem; font-weight: 700; }
   .account-name { display: none; }
-  .s-hero { padding: 112px 0 112px; align-items: flex-start; }
+  .s-hero { padding: 124px 0 96px; align-items: flex-start; }
   .deck-stage { height: 280px; }
   .deck-cluster { width: min(92vw, 344px); height: 218px; }
   .deck-card { padding: 14px 16px; }
@@ -956,7 +974,7 @@ dialog .user-action button[type="submit"].primary { width: auto; }
 .hero-skill-overlay {
   position: absolute; inset: 0; z-index: 3; padding: 22px;
   display: flex; flex-direction: column; justify-content: space-between;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.56) 55%, rgba(0, 0, 0, 0.88) 100%);
+  background: linear-gradient(180deg, rgba(9, 7, 24, 0.14) 0%, rgba(9, 7, 24, 0.32) 56%, rgba(8, 6, 20, 0.72) 100%);
 }
 .hero-skill-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .hero-skill-pill {
@@ -1024,11 +1042,11 @@ h1, h2, .hero-headline, .vortex-beyond, .vortex-limits, .wave-kinetic-line,
 /* Student A <-> Student B Concept Card inside Scene 2 Hero */
 .hero-dual-swap { display: grid; gap: 8px; margin-block: auto; padding-block: 10px; }
 .hero-swap-node {
-  padding: 12px 14px; border-radius: 14px;
-  background: rgba(209, 227, 221, 0.14); border: 1px solid rgba(209, 227, 221, 0.28);
+  padding: 12px 14px; border-radius: 14px; backdrop-filter: blur(10px);
+  background: rgba(15, 23, 42, 0.46); border: 1px solid rgba(56, 189, 248, 0.42);
 }
 .hero-swap-node-b {
-  background: rgba(79, 57, 246, 0.34); border-color: rgba(167, 139, 250, 0.5);
+  background: rgba(79, 57, 246, 0.44); border-color: rgba(244, 114, 182, 0.54);
 }
 .hero-swap-node small {
   display: block; font-family: var(--font-mono); font-size: .64rem;

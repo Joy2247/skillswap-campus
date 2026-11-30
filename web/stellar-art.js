@@ -7,52 +7,86 @@ const SVG_OPEN = '<svg viewBox="0 0 400 500" class="art-svg" preserveAspectRatio
 
 export function renderArtMarkup(variant, uid = 'art') {
   switch (variant) {
-    case 'cobalt-sculpture':
-      return `<div class="art-panel art-cobalt-sculpture">${SVG_OPEN}
+    case 'hero-spectrum':
+      return `<div class="art-panel art-hero-spectrum">${SVG_OPEN}
         <defs>
-          <radialGradient id="sc-glow-${uid}" cx="50%" cy="40%" r="55%">
-            <stop offset="0%" stop-color="#d1e3dd" stop-opacity="0.34"/>
-            <stop offset="55%" stop-color="#4f39f6" stop-opacity="0.38"/>
+          <radialGradient id="hs-a-${uid}" cx="22%" cy="28%" r="58%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.78"/>
+            <stop offset="50%" stop-color="#4f39f6" stop-opacity="0.48"/>
+            <stop offset="100%" stop-color="#111114" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="hs-b-${uid}" cx="80%" cy="34%" r="54%">
+            <stop offset="0%" stop-color="#f472b6" stop-opacity="0.68"/>
+            <stop offset="48%" stop-color="#a78bfa" stop-opacity="0.52"/>
+            <stop offset="100%" stop-color="#111114" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="hs-c-${uid}" cx="52%" cy="84%" r="56%">
+            <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.62"/>
+            <stop offset="55%" stop-color="#4f39f6" stop-opacity="0.32"/>
             <stop offset="100%" stop-color="#111114" stop-opacity="0"/>
           </radialGradient>
         </defs>
+        <rect width="400" height="500" fill="url(#hs-a-${uid})"/>
+        <rect width="400" height="500" fill="url(#hs-b-${uid})"/>
+        <rect width="400" height="500" fill="url(#hs-c-${uid})"/>
+        <path d="M-20 330 C90 220 220 390 420 180" fill="none" stroke="#d1e3dd" stroke-opacity="0.34" stroke-width="2.2"/>
+        <path d="M-20 375 C115 265 245 425 420 235" fill="none" stroke="#f5d0fe" stroke-opacity="0.28" stroke-width="1.6"/>
+        <circle cx="96" cy="142" r="56" fill="#38bdf8" fill-opacity="0.16" stroke="#d1e3dd" stroke-opacity="0.24" stroke-width="1.4"/>
+        <circle cx="308" cy="194" r="68" fill="#c084fc" fill-opacity="0.18" stroke="#f5d0fe" stroke-opacity="0.24" stroke-width="1.4"/>
+      </svg></div>`;
+
+    case 'cobalt-sculpture':
+      return `<div class="art-panel art-cobalt-sculpture">${SVG_OPEN}
+        <defs>
+          <radialGradient id="sc-glow-${uid}" cx="32%" cy="32%" r="60%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.72"/>
+            <stop offset="48%" stop-color="#4f39f6" stop-opacity="0.58"/>
+            <stop offset="100%" stop-color="#111114" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="sc-rose-${uid}" cx="78%" cy="62%" r="54%">
+            <stop offset="0%" stop-color="#f472b6" stop-opacity="0.65"/>
+            <stop offset="52%" stop-color="#a78bfa" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#111114" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="sc-arc-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2dd4bf"/>
+            <stop offset="50%" stop-color="#a78bfa"/>
+            <stop offset="100%" stop-color="#f472b6"/>
+          </linearGradient>
+        </defs>
         <rect width="400" height="500" fill="url(#sc-glow-${uid})"/>
-        <rect x="46" y="76" width="236" height="170" rx="16" fill="#141212" stroke="#6e7dab" stroke-opacity="0.65" stroke-width="2"/>
-        <circle cx="70" cy="98" r="5" fill="#d1e3dd" opacity="0.85"/>
-        <circle cx="88" cy="98" r="5" fill="#6e7dab" opacity="0.75"/>
-        <circle cx="106" cy="98" r="5" fill="#4f39f6" opacity="0.95"/>
-        <rect x="68" y="122" width="128" height="10" rx="5" fill="#d1e3dd" opacity="0.88"/>
-        <rect x="68" y="144" width="176" height="8" rx="4" fill="#6e7dab" opacity="0.68"/>
-        <rect x="86" y="164" width="142" height="8" rx="4" fill="#4f39f6" opacity="0.95"/>
-        <rect x="86" y="184" width="108" height="8" rx="4" fill="#d1e3dd" opacity="0.55"/>
-        <rect x="68" y="206" width="90" height="8" rx="4" fill="#6e7dab" opacity="0.45"/>
-        <rect x="148" y="196" width="206" height="148" rx="16" fill="#1f171a" stroke="#d1e3dd" stroke-opacity="0.68" stroke-width="2"/>
-        <rect x="168" y="218" width="76" height="52" rx="10" fill="#4f39f6" opacity="0.9"/>
-        <circle cx="294" cy="244" r="24" fill="#d1e3dd" opacity="0.88"/>
-        <rect x="168" y="286" width="166" height="10" rx="5" fill="#d1e3dd" opacity="0.75"/>
-        <rect x="168" y="306" width="112" height="8" rx="4" fill="#6e7dab" opacity="0.68"/>
-        <circle cx="316" cy="116" r="28" fill="#4f39f6" stroke="#d1e3dd" stroke-width="2"/>
-        <path d="M304 111 H326 M321 105 L328 111 L321 117 M328 122 H306 M311 116 L304 122 L311 128" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <rect width="400" height="500" fill="url(#sc-rose-${uid})"/>
+        <circle cx="152" cy="210" r="88" fill="#38bdf8" fill-opacity="0.22" stroke="#d1e3dd" stroke-opacity="0.68" stroke-width="2.4"/>
+        <circle cx="256" cy="246" r="88" fill="#a78bfa" fill-opacity="0.24" stroke="#f5d0fe" stroke-opacity="0.72" stroke-width="2.4"/>
+        <path d="M74 290 C145 170 255 310 338 178" fill="none" stroke="url(#sc-arc-${uid})" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="152" cy="210" r="22" fill="#2dd4bf" fill-opacity="0.88"/>
+        <circle cx="256" cy="246" r="22" fill="#f472b6" fill-opacity="0.88"/>
+        <path d="M188 214 H222 M214 205 L224 214 L214 223 M222 238 H188 M196 229 L186 238 L196 247" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       </svg></div>`;
 
     case 'glacier-templates':
       return `<div class="art-panel art-glacier-templates">${SVG_OPEN}
         <defs>
-          <radialGradient id="gl-aura-${uid}" cx="50%" cy="46%" r="54%">
-            <stop offset="0%" stop-color="#d1e3dd" stop-opacity="0.32"/>
-            <stop offset="60%" stop-color="#4f39f6" stop-opacity="0.34"/>
+          <radialGradient id="gl-aura-${uid}" cx="50%" cy="42%" r="58%">
+            <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.74"/>
+            <stop offset="48%" stop-color="#38bdf8" stop-opacity="0.48"/>
+            <stop offset="82%" stop-color="#4f39f6" stop-opacity="0.45"/>
             <stop offset="100%" stop-color="#111114" stop-opacity="0"/>
           </radialGradient>
+          <linearGradient id="gl-prism-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#d1e3dd" stop-opacity="0.75"/>
+            <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.58"/>
+            <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.75"/>
+          </linearGradient>
         </defs>
         <rect width="400" height="500" fill="url(#gl-aura-${uid})"/>
-        <path d="M40 160 H360 M40 240 H360 M40 320 H360 M120 80 V400 M200 80 V400 M280 80 V400" stroke="#6e7dab" stroke-opacity="0.24" stroke-width="1"/>
-        <polygon points="200,104 316,170 316,304 200,370 84,304 84,170" fill="#4f39f6" fill-opacity="0.22" stroke="#d1e3dd" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M200 104 V236 M84 170 L200 236 L316 170 M200 236 V370" stroke="#d1e3dd" stroke-width="2.4" stroke-linecap="round"/>
-        <polygon points="200,148 274,190 200,232 126,190" fill="#d1e3dd" fill-opacity="0.2" stroke="#6e7dab" stroke-width="1.6"/>
-        <circle cx="200" cy="236" r="8" fill="#ffffff"/>
-        <circle cx="200" cy="104" r="5" fill="#d1e3dd"/>
-        <circle cx="316" cy="170" r="5" fill="#d1e3dd"/>
-        <circle cx="84" cy="170" r="5" fill="#d1e3dd"/>
+        <polygon points="200,96 318,166 318,306 200,376 82,306 82,166" fill="url(#gl-prism-${uid})" fill-opacity="0.34" stroke="#ffffff" stroke-opacity="0.82" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="200,138 282,186 200,234 118,186" fill="#2dd4bf" fill-opacity="0.42" stroke="#d1e3dd" stroke-width="2"/>
+        <path d="M200 96 V236 M82 166 L200 236 L318 166 M200 236 V376" fill="none" stroke="#ffffff" stroke-opacity="0.86" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="200" cy="236" r="11" fill="#ffffff"/>
+        <circle cx="200" cy="96" r="6" fill="#2dd4bf"/>
+        <circle cx="318" cy="166" r="6" fill="#f5d0fe"/>
+        <circle cx="82" cy="166" r="6" fill="#38bdf8"/>
       </svg></div>`;
 
     case 'periwinkle-deck':
@@ -88,24 +122,24 @@ export function renderArtMarkup(variant, uid = 'art') {
     case 'cobalt-portal':
       return `<div class="art-panel art-cobalt-portal"><svg viewBox="0 0 600 520" class="art-svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
-          <radialGradient id="cp-core-${uid}" cx="50%" cy="46%" r="40%">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-            <stop offset="42%" stop-color="#d1e3dd" stop-opacity="0.82"/>
-            <stop offset="80%" stop-color="#4f39f6" stop-opacity="0.34"/>
+          <radialGradient id="cp-core-${uid}" cx="50%" cy="46%" r="48%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+            <stop offset="32%" stop-color="#f5d0fe" stop-opacity="0.88"/>
+            <stop offset="62%" stop-color="#4f39f6" stop-opacity="0.65"/>
             <stop offset="100%" stop-color="#111114" stop-opacity="0"/>
           </radialGradient>
         </defs>
         ${[210, 162, 114]
           .map(
             (r, idx) =>
-              `<circle cx="300" cy="240" r="${r}" fill="none" stroke="#d1e3dd" stroke-opacity="${(0.24 + idx * 0.16).toFixed(2)}" stroke-width="${3 + idx}"/>`
+              `<circle cx="300" cy="240" r="${r}" fill="none" stroke="${idx === 1 ? '#f5d0fe' : '#38bdf8'}" stroke-opacity="${(0.32 + idx * 0.18).toFixed(2)}" stroke-width="${3 + idx}"/>`
           )
           .join('')}
-        <circle cx="300" cy="240" r="145" fill="url(#cp-core-${uid})"/>
-        <polygon points="300,112 428,322 172,322" fill="none" stroke="#ffffff" stroke-opacity="0.82" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="300" cy="112" r="22" fill="#111114" stroke="#d1e3dd" stroke-width="3.5"/>
-        <circle cx="428" cy="322" r="22" fill="#111114" stroke="#d1e3dd" stroke-width="3.5"/>
-        <circle cx="172" cy="322" r="22" fill="#111114" stroke="#d1e3dd" stroke-width="3.5"/>
+        <circle cx="300" cy="240" r="158" fill="url(#cp-core-${uid})"/>
+        <polygon points="300,112 428,322 172,322" fill="#4f39f6" fill-opacity="0.18" stroke="#ffffff" stroke-opacity="0.9" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="300" cy="112" r="22" fill="#38bdf8" stroke="#ffffff" stroke-width="3.5"/>
+        <circle cx="428" cy="322" r="22" fill="#f472b6" stroke="#ffffff" stroke-width="3.5"/>
+        <circle cx="172" cy="322" r="22" fill="#2dd4bf" stroke="#ffffff" stroke-width="3.5"/>
         <path d="M300 220 L304 236 L320 240 L304 244 L300 260 L296 244 L280 240 L296 236 Z" fill="#ffffff"/>
       </svg></div>`;
 
