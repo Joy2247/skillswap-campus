@@ -1,5 +1,4 @@
 import { animate, inView, stagger } from 'motion';
-import { mountChromeStar3D } from './chrome-star.js';
 import { setupPaperLogos } from './paper-logo.js';
 import { setupStellarLanding } from './stellar-landing.js';
 
@@ -38,9 +37,6 @@ export function browseSkills(target) {
 
 export function initStellarShowcase({ onNavigate, onGetStarted } = {}) {
   const paperLogos = setupPaperLogos(document);
-  const chromeStar3D = mountChromeStar3D(document.getElementById('finale-chrome-star'), {
-    reducedMotion: reducedMotion.matches,
-  });
   const landing = setupStellarLanding({
     onNavigate,
     onGetStarted,
@@ -63,7 +59,6 @@ export function initStellarShowcase({ onNavigate, onGetStarted } = {}) {
 
   return {
     paperLogos,
-    chromeStar3D,
     landing,
     activateLanding() {
       landing?.activate();
@@ -74,7 +69,6 @@ export function initStellarShowcase({ onNavigate, onGetStarted } = {}) {
     destroy() {
       for (const fn of cleanups) fn();
       landing?.destroy();
-      chromeStar3D?.destroy();
       paperLogos.destroy();
     },
   };
