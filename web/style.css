@@ -330,10 +330,10 @@ h1, h2, h3, p { margin: 0; }
 .vortex-center-anchor { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
 .vortex-flare {
   position: absolute; width: 156px; height: 156px; border-radius: 50%; opacity: 0; filter: blur(18px);
-  background: radial-gradient(circle, #ffffff 0%, rgba(203, 213, 225, 0.52) 38%, rgba(148, 163, 184, 0) 76%);
+  background: radial-gradient(circle, #ffffff 0%, rgba(167, 139, 250, 0.72) 36%, rgba(79, 57, 246, 0) 76%);
 }
 .vortex-star-wrap { position: relative; }
-.vortex-star-logo { width: 66px; height: 66px; display: grid; place-items: center; font-size: 2.6rem; color: #cbd5e1; filter: drop-shadow(0 0 24px rgba(226, 232, 240, 0.45)); }
+.vortex-star-logo { width: 66px; height: 66px; display: grid; place-items: center; font-size: 2.6rem; color: var(--mint-electric); filter: drop-shadow(0 0 28px rgba(167, 139, 250, 0.78)); }
 .vortex-beyond { position: relative; z-index: 4; font-size: clamp(3.2rem, 8.2vw, 6.8rem); line-height: .94; letter-spacing: -.045em; font-weight: 600; }
 .vortex-bottom-row { position: relative; z-index: 4; display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
 .vortex-paragraphs { max-width: 360px; display: grid; gap: 12px; font-size: .85rem; line-height: 1.55; color: rgba(209, 227, 221, 0.86); }
@@ -409,11 +409,11 @@ h1, h2, h3, p { margin: 0; }
     180deg,
     #000000 0%,
     #000000 8%,
-    #11131a 22%,
-    #2d3342 38%,
-    #64748b 54%,
-    #cbd5e1 72%,
-    #e2e8f0 84%,
+    #0d0824 22%,
+    #251b62 38%,
+    #4f39f6 52%,
+    #a78bfa 68%,
+    #d1e3dd 82%,
     #f3f4f6 93%,
     #f3f4f6 100%
   );
@@ -423,11 +423,11 @@ h1, h2, h3, p { margin: 0; }
     180deg,
     #f3f4f6 0%,
     #f3f4f6 7%,
-    #e2e8f0 16%,
-    #cbd5e1 28%,
-    #64748b 46%,
-    #2d3342 62%,
-    #11131a 78%,
+    #d1e3dd 18%,
+    #a78bfa 32%,
+    #4f39f6 48%,
+    #251b62 62%,
+    #0d0824 78%,
     #000000 92%,
     #000000 100%
   );
@@ -439,10 +439,10 @@ h1, h2, h3, p { margin: 0; }
   will-change: transform, opacity;
 }
 .seam-orb-a {
-  background: radial-gradient(ellipse 38% 32% at 36% 50%, rgba(209, 227, 221, 0.42) 0%, rgba(148, 163, 184, 0.28) 42%, transparent 72%);
+  background: radial-gradient(ellipse 38% 32% at 36% 50%, rgba(167, 139, 250, 0.42) 0%, rgba(79, 57, 246, 0.28) 42%, transparent 72%);
 }
 .seam-orb-b {
-  background: radial-gradient(ellipse 36% 30% at 68% 50%, rgba(255, 255, 255, 0.34) 0%, rgba(203, 213, 225, 0.2) 44%, transparent 72%);
+  background: radial-gradient(ellipse 36% 30% at 68% 50%, rgba(209, 227, 221, 0.36) 0%, rgba(167, 139, 250, 0.2) 44%, transparent 72%);
 }
 
 /* Scene 5c: Three Opposing Parallax Random Skill Credit-Card Columns */
@@ -536,16 +536,15 @@ h1, h2, h3, p { margin: 0; }
 
 .finale-stage-card {
   position: relative; z-index: 20; width: 100%; height: 100%; display: flex; align-items: center; overflow: hidden;
-  background:
-    radial-gradient(circle at 74% 48%, rgba(226, 232, 240, 0.12) 0%, rgba(148, 163, 184, 0.06) 28%, #07070b 64%, #030305 100%);
-  background-color: #050508;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+  background: radial-gradient(circle at 72% 48%, rgba(167, 139, 250, 0.44) 0%, rgba(79, 57, 246, 0.84) 38%, #070514 78%, #000000 100%);
+  background-color: #000000;
+  border: 1px solid rgba(167, 139, 250, 0.24);
+  box-shadow: 0 35px 120px rgba(79, 57, 246, 0.45);
 }
 .finale-card-ring {
   position: absolute; width: 52%; aspect-ratio: 1; top: -32%; right: -12%; z-index: 1; pointer-events: none;
-  border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.09);
-  background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 6px, rgba(255, 255, 255, 0.05) 6px 7px, transparent 7px 14px);
+  border-radius: 50%; border: 1px solid rgba(209, 227, 221, 0.14);
+  background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 6px, rgba(167, 139, 250, 0.1) 6px 7px, transparent 7px 14px);
 }
 .finale-pass-top {
   position: absolute; top: 28px; left: clamp(24px, 7vw, 88px); right: clamp(24px, 7vw, 88px); z-index: 6;
@@ -556,21 +555,21 @@ h1, h2, h3, p { margin: 0; }
 }
 .finale-pass-pill {
   padding: 5px 12px; border-radius: 99px; font-family: var(--font-mono); font-size: .68rem; font-weight: 760; letter-spacing: .12em;
-  background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(167, 139, 250, 0.16); color: var(--glacier); border: 1px solid rgba(167, 139, 250, 0.34);
 }
 .finale-stage-glint {
   position: absolute; inset: 0 auto 0 0; width: 35%; pointer-events: none; opacity: 0;
-  transform: skewX(-14deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: skewX(-14deg); background: linear-gradient(90deg, transparent, rgba(209, 227, 221, 0.28), transparent);
 }
 .finale-stage-bloom {
   position: absolute; right: 2%; top: 50%; transform: translateY(-50%); width: 520px; height: 420px; border-radius: 50%;
-  filter: blur(90px); opacity: .42; pointer-events: none; will-change: transform, opacity;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, rgba(209, 227, 221, 0.14) 38%, transparent 74%);
+  filter: blur(90px); opacity: .66; pointer-events: none; will-change: transform, opacity;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.44) 0%, rgba(79, 57, 246, 0.36) 44%, transparent 74%);
 }
 .finale-chrome-star {
   position: absolute; right: clamp(16px, 4vw, 64px); top: 50%; transform: translateY(-50%);
   width: min(42vw, 520px); aspect-ratio: 1; height: auto; pointer-events: none; display: grid; place-items: center;
-  filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 24px 48px rgba(79, 57, 246, 0.34));
 }
 .finale-chrome-star.paper-logo-host { overflow: visible; }
 .finale-stage-content { position: relative; z-index: 5; max-width: min(560px, 52vw); padding: 0 clamp(24px, 7vw, 88px); }
@@ -663,9 +662,9 @@ h1, h2, h3, p { margin: 0; }
 }
 .showcase-cursor[data-cursor-mode="finale"] .sc-ring {
   width: 70px; height: 70px;
-  border-color: rgba(255, 255, 255, 0.48);
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(226, 232, 240, 0.06) 52%, transparent 74%);
-  box-shadow: 0 0 32px rgba(255, 255, 255, 0.18);
+  border-color: rgba(167, 139, 250, 0.56);
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.2) 0%, rgba(79, 57, 246, 0.12) 52%, transparent 74%);
+  box-shadow: 0 0 32px rgba(79, 57, 246, 0.28);
 }
 .showcase-cursor[data-cursor-mode="finale"] .sc-core {
   width: 9px; height: 9px; background: #ffffff; box-shadow: 0 0 16px rgba(255, 255, 255, 0.9);

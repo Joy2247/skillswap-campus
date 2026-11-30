@@ -12,7 +12,7 @@ import { renderArtMarkup } from './stellar-art.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const VORTEX_COLORS = ['#ffffff', '#e2e8f0', '#d1e3dd', '#94a3b8'];
+const VORTEX_COLORS = ['#ffffff', '#d8b4fe', '#d1e3dd', '#5762d5'];
 const SCROLL_INTERRUPT_KEYS = new Set([
   'ArrowUp',
   'ArrowDown',
@@ -365,20 +365,34 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
 
     if (p < 0.58) {
       const waveT = clamp01((p - 0.02) / 0.48);
-      const waveAlpha = (1 - waveT) * 0.42;
+      const waveAlpha = (1 - waveT) * 0.48;
       if (waveAlpha > 0.01) {
-        ctx.strokeStyle = `rgba(226, 232, 240, ${waveAlpha.toFixed(3)})`;
-        ctx.lineWidth = 2.4 * (1 - waveT * 0.6);
+        ctx.strokeStyle = `rgba(167, 139, 250, ${waveAlpha.toFixed(3)})`;
+        ctx.lineWidth = 2.6 * (1 - waveT * 0.6);
         ctx.beginPath();
         ctx.arc(cx, cy, maxRadius * (0.06 + waveT * 1.15), 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(209, 227, 221, ${(waveAlpha * 0.64).toFixed(3)})`;
-        ctx.lineWidth = 1.4 * (1 - waveT * 0.6);
+        ctx.strokeStyle = `rgba(209, 227, 221, ${(waveAlpha * 0.68).toFixed(3)})`;
+        ctx.lineWidth = 1.5 * (1 - waveT * 0.6);
         ctx.beginPath();
         ctx.arc(cx, cy, maxRadius * (0.1 + waveT * 0.94), 0, Math.PI * 2);
         ctx.stroke();
       }
+    }
+
+    const nebulaAlpha = clamp01((p - 0.08) / 0.4) * 0.28;
+    if (nebulaAlpha > 0.01) {
+      const grad = ctx.createRadialGradient(cx, cy, maxRadius * 0.12, cx, cy, maxRadius * 1.2);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(0.45, `rgba(79, 57, 246, ${nebulaAlpha.toFixed(3)})`);
+      grad.addColorStop(0.72, `rgba(167, 139, 250, ${(nebulaAlpha * 0.45).toFixed(3)})`);
+      grad.addColorStop(0.88, `rgba(110, 125, 171, ${(nebulaAlpha * 0.42).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxRadius * 1.25, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     const evalOpts = {
@@ -403,8 +417,8 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
       }
 
       if (pt.isSparkleStar) {
-        ctx.globalAlpha = pos.alpha * 0.32;
-        ctx.fillStyle = '#e2e8f0';
+        ctx.globalAlpha = pos.alpha * 0.34;
+        ctx.fillStyle = '#c4b5fd';
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, pos.radius * 2 * pos.twinkleScale, 0, Math.PI * 2);
         ctx.fill();
