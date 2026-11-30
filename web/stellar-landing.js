@@ -79,6 +79,7 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
   const siteHeader = document.getElementById('app-header');
   const orbOverlay = document.getElementById('scene-orb');
   const skipOrbBtn = document.getElementById('orb-skip');
+  const showcaseCursor = document.getElementById('showcase-cursor');
   const showreelHud = document.getElementById('showreel-hud');
   const showreelToggle = document.getElementById('showreel-toggle');
   const showreelReplay = document.getElementById('showreel-replay');
@@ -123,9 +124,9 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
       case 7:
         return getPinnedElementScrollTop(parallaxSection) + 500;
       case 8:
-        return getPinnedElementScrollTop(finaleSection) + 420;
+        return getPinnedElementScrollTop(finaleSection) + 1280;
       case 9:
-        return getPinnedElementScrollTop(finaleSection) + 2750;
+        return getPinnedElementScrollTop(finaleSection) + 2950;
       default:
         return 0;
     }
@@ -721,44 +722,70 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
           .fromTo(parallaxSection.querySelector('.par-col-2'), { y: 110, opacity: 0.85 }, { y: -110, opacity: 1, duration: 1, ease: 'none' }, 0);
       }
 
-      // Scene 6 Spatial Bento -> Full-Viewport Finale + Get Started -> Login redirect!
+      // Scene 6 Spatial Bento -> Right-to-Left Bento Formation (matching sketch) -> Full-Viewport Finale CTA
       if (finaleSection) {
         const card = finaleSection.querySelector('.finale-stage-card');
+        const passTop = finaleSection.querySelector('.finale-pass-top');
         const bloom = finaleSection.querySelector('.finale-stage-bloom');
         const content = finaleSection.querySelector('.finale-stage-content');
         const glint = finaleSection.querySelector('.finale-stage-glint');
-        const cornerDrift = [
-          { sel: '.bento-corner-tl', x: -180, y: -140 },
-          { sel: '.bento-corner-tr', x: 110, y: -160 },
-          { sel: '.bento-corner-bl', x: -200, y: 150 },
-          { sel: '.bento-corner-br', x: 200, y: 150 },
+        const vw = window.innerWidth || 1280;
+        const isNarrow = vw < 640;
+        const cornerMotion = [
+          { sel: '.bento-corner-tl', enterX: vw * (isNarrow ? 0.42 : 0.54), enterY: 14, exitX: -180, exitY: -140, dur: 0.38 },
+          { sel: '.bento-corner-bl', enterX: vw * (isNarrow ? 0.34 : 0.36), enterY: -10, exitX: -200, exitY: 150, dur: 0.4 },
+          { sel: '.bento-corner-br', enterX: vw * (isNarrow ? 0.46 : 0.42), enterY: 10, exitX: 200, exitY: 150, dur: 0.42 },
+          { sel: '.bento-corner-tr', enterX: vw * (isNarrow ? 0.52 : 0.48), enterY: -8, exitX: 110, exitY: -160, dur: 0.48 },
         ];
         const tlFin = gsap.timeline({
           scrollTrigger: {
             trigger: finaleSection,
             start: 'top top',
-            end: '+=2800',
+            end: '+=3200',
             pin: true,
-            scrub: 1.25,
+            scrub: 1.05,
             anticipatePin: 1,
             onEnter: () => updateSceneIndicators(8),
             onEnterBack: () => updateSceneIndicators(9),
-            onUpdate: (self) => updateSceneIndicators(self.progress < 0.56 ? 8 : 9),
+            onUpdate: (self) => updateSceneIndicators(self.progress < 0.58 ? 8 : 9),
           },
         });
-        cornerDrift.forEach(({ sel, x, y }, idx) => {
+        const initialScale = isNarrow ? 0.58 : 0.44;
+        const mainStartX = vw * (isNarrow ? 0.24 : 0.26);
+
+        // Phase 1 (Frame 1 -> Frame 2): All 5 cards glide leftward from the right into balanced Bento framing
+        tlFin.fromTo(
+          card,
+          { x: mainStartX, y: 12, scale: initialScale, borderRadius: '44px' },
+          { x: 0, y: 0, scale: initialScale, borderRadius: '34px', duration: 0.4, ease: 'power2.out' },
+          0
+        );
+        if (passTop) {
+          tlFin.fromTo(passTop, { opacity: 0.92 }, { opacity: 1, duration: 0.24, ease: 'none' }, 0);
+        }
+        tlFin.fromTo(content, { opacity: 0.88, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' }, 0.04);
+
+        cornerMotion.forEach(({ sel, enterX, enterY, exitX, exitY, dur }, idx) => {
           const el = finaleSection.querySelector(sel);
           if (!el) return;
-          tlFin.fromTo(el, { scale: 0.94, opacity: 0.92, x: x * -0.06, y: y * -0.06 }, { scale: 1.02, opacity: 1, x: 0, y: 0, duration: 0.24, ease: 'power2.out' }, idx * 0.025);
-          tlFin.to(el, { x, y, scale: 1.12, opacity: 0, duration: 0.44, ease: 'power2.in' }, 0.3);
+          tlFin.fromTo(
+            el,
+            { x: enterX, y: enterY, scale: 0.92, opacity: 0.84 },
+            { x: 0, y: 0, scale: 1, opacity: 1, duration: dur, ease: 'power2.out' },
+            idx * 0.035
+          );
+          tlFin.to(el, { x: exitX, y: exitY, scale: 1.12, opacity: 0, duration: 0.36, ease: 'power2.in' }, 0.54);
         });
-        const initialScale = (window.innerWidth || 1280) < 640 ? 0.58 : 0.4;
+
+        // Phase 2 (Frame 2 -> Full-Screen CTA): Expand Main card from Bento center to 100% viewport
+        if (passTop) {
+          tlFin.to(passTop, { opacity: 0, y: -12, duration: 0.22, ease: 'power2.in' }, 0.52);
+        }
         tlFin
-          .fromTo(card, { scale: initialScale, borderRadius: '44px' }, { scale: 1, borderRadius: '0px', duration: 0.48, ease: 'power3.inOut' }, 0.22)
-          .fromTo(bloom, { scale: 0.75, opacity: 0.42 }, { scale: 1.3, opacity: 0.85, duration: 0.5, ease: 'sine.inOut' }, 0.36)
-          .fromTo(glint, { xPercent: -120, opacity: 0 }, { xPercent: 210, opacity: 0.7, duration: 0.35, ease: 'power2.inOut' }, 0.52)
-          .fromTo(content, { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.32, ease: 'power3.out' }, 0.6)
-          .to({}, { duration: 0.2 }, 0.94);
+          .to(card, { scale: 1, borderRadius: '0px', duration: 0.42, ease: 'power3.inOut' }, 0.52)
+          .fromTo(bloom, { scale: 0.78, opacity: 0.55 }, { scale: 1.28, opacity: 0.88, duration: 0.44, ease: 'sine.inOut' }, 0.5)
+          .fromTo(glint, { xPercent: -120, opacity: 0 }, { xPercent: 210, opacity: 0.7, duration: 0.34, ease: 'power2.inOut' }, 0.62)
+          .to({}, { duration: 0.12 }, 0.96);
       }
     }, root);
   }
@@ -782,9 +809,85 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     });
   });
 
-  // Hero stage tilt & magnetic card spotlight (pure CSSOM, strict CSP)
+  // Hero stage tilt & section-specific showcase cursor effects (strictly scoped to #landing, pure CSSOM)
   const heroCard = heroSection?.querySelector('.hero-stage-card');
-  if (heroCard && !isReducedMotion && !matchMedia('(pointer: coarse)').matches) {
+  const deckCluster = marqueeSection?.querySelector('.deck-cluster');
+  const isCoarsePointer = matchMedia('(pointer: coarse)').matches;
+  let cursorTargetX = -160;
+  let cursorTargetY = -160;
+  let cursorX = -160;
+  let cursorY = -160;
+  let cursorRaf = 0;
+
+  const cursorSections = [
+    [heroSection, 'hero'],
+    [marqueeSection, 'marquee'],
+    [vortexSection, 'vortex'],
+    [waveSection, 'wave'],
+    [triptychSection, 'triptych'],
+    [parallaxSection, 'parallax'],
+    [finaleSection, 'finale'],
+  ].filter(([el]) => Boolean(el));
+
+  function updateCursorSectionMode(clientX, clientY) {
+    if (!showcaseCursor) return;
+    const hit = document.elementFromPoint(clientX, clientY);
+    const hitSection = hit instanceof Element ? hit.closest('#landing > section[id]') : null;
+    if (hitSection) {
+      const match = cursorSections.find(([el]) => el === hitSection);
+      if (match) {
+        showcaseCursor.dataset.cursorMode = match[1];
+        return;
+      }
+    }
+    for (const [el, mode] of cursorSections) {
+      const r = el.getBoundingClientRect();
+      if (clientY >= r.top && clientY <= r.bottom) {
+        showcaseCursor.dataset.cursorMode = mode;
+        return;
+      }
+    }
+  }
+
+  function tickCursor() {
+    if (!showcaseCursor || !isActiveRoute || isReducedMotion || isCoarsePointer) {
+      cursorRaf = 0;
+      return;
+    }
+    cursorX += (cursorTargetX - cursorX) * 0.24;
+    cursorY += (cursorTargetY - cursorY) * 0.24;
+    showcaseCursor.style.setProperty('--cx', `${cursorX.toFixed(1)}px`);
+    showcaseCursor.style.setProperty('--cy', `${cursorY.toFixed(1)}px`);
+    if (Math.abs(cursorTargetX - cursorX) > 0.3 || Math.abs(cursorTargetY - cursorY) > 0.3) {
+      cursorRaf = requestAnimationFrame(tickCursor);
+    } else {
+      cursorRaf = 0;
+    }
+  }
+
+  const onShowcasePointerMove = (e) => {
+    if (!showcaseCursor || !isActiveRoute || !preloaderDone || isReducedMotion || isCoarsePointer) return;
+    if (siteHeader && e.target instanceof Node && siteHeader.contains(e.target)) {
+      showcaseCursor.hidden = true;
+      return;
+    }
+    if (showcaseCursor.hidden) showcaseCursor.hidden = false;
+    cursorTargetX = e.clientX;
+    cursorTargetY = e.clientY;
+    updateCursorSectionMode(e.clientX, e.clientY);
+    if (!cursorRaf) cursorRaf = requestAnimationFrame(tickCursor);
+  };
+
+  const onShowcasePointerLeave = () => {
+    if (showcaseCursor) showcaseCursor.hidden = true;
+  };
+
+  if (!isReducedMotion && !isCoarsePointer) {
+    root.addEventListener('pointermove', onShowcasePointerMove, { passive: true });
+    root.addEventListener('pointerleave', onShowcasePointerLeave);
+  }
+
+  if (heroCard && !isReducedMotion && !isCoarsePointer) {
     heroCard.addEventListener('pointermove', (e) => {
       const r = heroCard.getBoundingClientRect();
       const rx = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * -10;
@@ -793,6 +896,18 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     });
     heroCard.addEventListener('pointerleave', () => {
       heroCard.style.transform = '';
+    });
+  }
+
+  if (deckCluster && !isReducedMotion && !isCoarsePointer) {
+    marqueeSection?.addEventListener('pointermove', (e) => {
+      const r = marqueeSection.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
+      const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
+      deckCluster.style.transform = `rotateX(${(-ny * 6).toFixed(2)}deg) rotateY(${(nx * 8).toFixed(2)}deg)`;
+    });
+    marqueeSection?.addEventListener('pointerleave', () => {
+      deckCluster.style.transform = '';
     });
   }
 
@@ -832,6 +947,11 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     },
     deactivate() {
       clearOrbTimers();
+      if (showcaseCursor) showcaseCursor.hidden = true;
+      if (cursorRaf) {
+        cancelAnimationFrame(cursorRaf);
+        cursorRaf = 0;
+      }
       if (orbOverlay && !orbOverlay.hidden) orbOverlay.hidden = true;
       if (!isActiveRoute && !ctxGSAP) return;
       isActiveRoute = false;
@@ -852,6 +972,8 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     },
     destroy() {
       this.deactivate();
+      root.removeEventListener('pointermove', onShowcasePointerMove);
+      root.removeEventListener('pointerleave', onShowcasePointerLeave);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouch);
       window.removeEventListener('keydown', onKey);

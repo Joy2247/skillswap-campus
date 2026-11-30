@@ -35,67 +35,56 @@ export function mountChromeStar3D(container, { reducedMotion = false } = {}) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.32;
+    renderer.toneMappingExposure = 1.42;
     renderer.domElement.className = 'chrome-star-canvas';
 
-    // High-contrast studio PMREM environment tinted in Stellar Indigo/Glacier (#111114 / #4F39F6 / #D1E3DD)
+    // Pure LiquidMetal Silver studio PMREM environment (neutral charcoal-obsidian darks + crisp white/silver highlights)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color('#111114');
+    envScene.background = new THREE.Color('#090a0d');
 
     const skyGeo = new THREE.SphereGeometry(18, 24, 16);
     const skyMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#6e7dab'),
+      color: new THREE.Color('#272b33'),
       side: THREE.BackSide,
     });
     envScene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    const p1Geo = new THREE.PlaneGeometry(14, 6);
-    const p1Mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#d1e3dd').multiplyScalar(4.8),
-      side: THREE.DoubleSide,
-    });
-    const p1 = new THREE.Mesh(p1Geo, p1Mat);
-    p1.position.set(-5, 5, 5);
-    p1.lookAt(0, 0, 0);
-    envScene.add(p1);
+    const addStrip = (colorHex, intensity, w, h, pos) => {
+      const g = new THREE.PlaneGeometry(w, h);
+      const m = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(colorHex).multiplyScalar(intensity),
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(g, m);
+      mesh.position.set(pos[0], pos[1], pos[2]);
+      mesh.lookAt(0, 0, 0);
+      envScene.add(mesh);
+      return [g, m];
+    };
 
-    const p2Geo = new THREE.PlaneGeometry(12, 8);
-    const p2Mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#ffffff').multiplyScalar(3.4),
-      side: THREE.DoubleSide,
-    });
-    const p2 = new THREE.Mesh(p2Geo, p2Mat);
-    p2.position.set(6, -1, 5);
-    p2.lookAt(0, 0, 0);
-    envScene.add(p2);
+    const tempResources = [
+      [skyGeo, skyMat],
+      addStrip('#ffffff', 6.0, 12, 5.2, [-4.5, 5.4, 5.5]),
+      addStrip('#f1f5f9', 5.2, 13, 6.2, [6.2, 1.8, 5.2]),
+      addStrip('#fef3c7', 2.4, 5.5, 2.2, [3.0, 5.6, 3.8]),
+      addStrip('#e2e8f0', 4.6, 12, 5.2, [-6.0, -2.4, 4.4]),
+      addStrip('#050507', 1.0, 16, 8, [0, -6.4, 2.0]),
+      addStrip('#ffffff', 4.8, 10, 4.4, [4.6, -3.4, 5.4]),
+    ];
 
-    const darkGeo = new THREE.PlaneGeometry(14, 8);
-    const darkMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#14141c'),
-      side: THREE.DoubleSide,
-    });
-    const darkStrip = new THREE.Mesh(darkGeo, darkMat);
-    darkStrip.position.set(0, -6, 1);
-    darkStrip.lookAt(0, 0, 0);
-    envScene.add(darkStrip);
-
-    envRT = pmrem.fromScene(envScene, 0.04);
+    envRT = pmrem.fromScene(envScene, 0.025);
     scene.environment = envRT.texture;
     pmrem.dispose();
-    skyGeo.dispose();
-    skyMat.dispose();
-    p1Geo.dispose();
-    p1Mat.dispose();
-    p2Geo.dispose();
-    p2Mat.dispose();
-    darkGeo.dispose();
-    darkMat.dispose();
+    for (const [g, m] of tempResources) {
+      g.dispose();
+      m.dispose();
+    }
 
     const shape = new THREE.Shape();
-    const r = 1.42;
+    const r = 1.48;
     const tip = 0.018;
-    const ctrl = 0.21;
+    const ctrl = 0.2;
     shape.moveTo(-tip, r);
     shape.quadraticCurveTo(0, r + tip * 1.1, tip, r);
     shape.bezierCurveTo(ctrl, ctrl * 1.5, ctrl * 1.5, ctrl, r, tip);
@@ -107,38 +96,76 @@ export function mountChromeStar3D(container, { reducedMotion = false } = {}) {
     shape.bezierCurveTo(-ctrl * 1.5, ctrl, -ctrl, ctrl * 1.5, -tip, r);
 
     geometry = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.14,
+      depth: 0.16,
       bevelEnabled: true,
-      bevelSegments: 20,
+      bevelSegments: 24,
       steps: 2,
-      bevelSize: 0.09,
-      bevelThickness: 0.22,
-      curveSegments: 48,
+      bevelSize: 0.11,
+      bevelThickness: 0.26,
+      curveSegments: 52,
     });
     geometry.center();
 
-    material = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#d1e3dd'),
-      metalness: 0.92,
-      roughness: 0.14,
-      envMapIntensity: 1.9,
+    const liquidUniforms = { uLiquidTime: { value: 0 } };
+    material = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#f8fafc'),
+      metalness: 1.0,
+      roughness: 0.045,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      iridescence: 0.34,
+      iridescenceIOR: 1.38,
+      iridescenceThicknessRange: [90, 260],
+      envMapIntensity: 2.4,
     });
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.uLiquidTime = liquidUniforms.uLiquidTime;
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vLiquidPos;`
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+vLiquidPos = position;`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform float uLiquidTime;
+varying vec3 vLiquidPos;`
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+float lw1 = sin(vLiquidPos.x * 4.4 + uLiquidTime * 1.45 + cos(vLiquidPos.y * 3.8 - uLiquidTime * 0.95));
+float lw2 = cos(vLiquidPos.y * 5.0 - uLiquidTime * 1.2 + sin(vLiquidPos.x * 3.2 + uLiquidTime * 0.85));
+normal = normalize(normal + vec3(lw1 * 0.048, lw2 * 0.048, 0.0));`
+        );
+    };
 
     const starMesh = new THREE.Mesh(geometry, material);
-    starMesh.rotation.set(0.16, -0.32, 0.05);
+    starMesh.rotation.set(0.18, -0.34, 0.04);
     scene.add(starMesh);
 
-    const keyLight = new THREE.DirectionalLight('#ffffff', 2.8);
+    const keyLight = new THREE.DirectionalLight('#ffffff', 3.4);
     keyLight.position.set(-4, 5, 6);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight('#d1e3dd', 2.1);
+    const fillLight = new THREE.DirectionalLight('#f8fafc', 2.6);
     fillLight.position.set(5, 2, 5);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight('#4f39f6', 2.8);
-    rimLight.position.set(3, -5, 2);
+    const rimLight = new THREE.DirectionalLight('#fef3c7', 1.5);
+    rimLight.position.set(3.5, 4.5, 2.5);
     scene.add(rimLight);
+
+    const coolRim = new THREE.DirectionalLight('#cbd5e1', 2.2);
+    coolRim.position.set(-3, -5, 3);
+    scene.add(coolRim);
 
     container.classList.add('has-chrome-webgl');
     container.prepend(renderer.domElement);
@@ -187,9 +214,11 @@ export function mountChromeStar3D(container, { reducedMotion = false } = {}) {
       if (!renderer) return;
       if (visible && !reducedMotion) {
         const t = clock.getElapsedTime();
-        starMesh.rotation.x += (targetRx + Math.sin(t * 0.9) * 0.05 - starMesh.rotation.x) * 0.06;
-        starMesh.rotation.y += (targetRy + Math.cos(t * 0.7) * 0.07 - starMesh.rotation.y) * 0.06;
-        starMesh.position.y = Math.sin(t * 1.1) * 0.05;
+        liquidUniforms.uLiquidTime.value = t;
+        starMesh.rotation.x += (targetRx + Math.sin(t * 0.85) * 0.14 - starMesh.rotation.x) * 0.06;
+        starMesh.rotation.y += (targetRy + t * 0.55 + Math.cos(t * 0.7) * 0.08 - starMesh.rotation.y) * 0.06;
+        starMesh.rotation.z = Math.sin(t * 0.5) * 0.06;
+        starMesh.position.y = Math.sin(t * 1.1) * 0.06;
       }
       renderer.render(scene, camera);
       if (visible && !reducedMotion) {
