@@ -82,6 +82,30 @@ describe('stellar landing math, particles, orbit, and CSP security invariants', 
     }
     assert.ok(active >= 140);
     assert.ok(maxDist > 120);
+
+    // Trails vanish cleanly when scrolling stops (trailIntensity = 0), flip opposite when scrolling up
+    const sample = particles[0];
+    const stopped = evaluateParticlePosition(sample, 500, 400, 320, 0.55, 1.0, {
+      trailIntensity: 0,
+      scrollDirection: 1,
+    });
+    assert.equal(stopped.tailLength, 0);
+
+    const downPos = evaluateParticlePosition(sample, 500, 400, 320, 0.55, 1.0, {
+      trailIntensity: 1,
+      scrollDirection: 1,
+    });
+    const upPos = evaluateParticlePosition(sample, 500, 400, 320, 0.55, 1.0, {
+      trailIntensity: 1,
+      scrollDirection: -1,
+    });
+    const downDist = Math.hypot(downPos.x - 500, downPos.y - 400);
+    const downPrevDist = Math.hypot(downPos.prevX - 500, downPos.prevY - 400);
+    const upDist = Math.hypot(upPos.x - 500, upPos.y - 400);
+    const upPrevDist = Math.hypot(upPos.prevX - 500, upPos.prevY - 400);
+    assert.ok(downPos.tailLength > 0);
+    assert.ok(downPrevDist < downDist);
+    assert.ok(upPrevDist > upDist);
   });
 
   it('computes 3D elliptical orbit scale and zIndex coherently', () => {

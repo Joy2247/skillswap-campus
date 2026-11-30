@@ -108,15 +108,15 @@ export function mountChromeStar3D(container, { reducedMotion = false } = {}) {
 
     const liquidUniforms = { uLiquidTime: { value: 0 } };
     material = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#f8fafc'),
+      color: new THREE.Color('#aeb6c2'),
       metalness: 1.0,
-      roughness: 0.045,
+      roughness: 0.055,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
-      iridescence: 0.34,
-      iridescenceIOR: 1.38,
-      iridescenceThicknessRange: [90, 260],
-      envMapIntensity: 2.4,
+      iridescence: 1.0,
+      iridescenceIOR: 1.48,
+      iridescenceThicknessRange: [210, 660],
+      envMapIntensity: 2.3,
     });
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uLiquidTime = liquidUniforms.uLiquidTime;
@@ -124,26 +124,41 @@ export function mountChromeStar3D(container, { reducedMotion = false } = {}) {
         .replace(
           '#include <common>',
           `#include <common>
-varying vec3 vLiquidPos;`
+varying vec3 vLiquidPos;
+varying vec3 vLiquidObjNormal;`
         )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-vLiquidPos = position;`
+vLiquidPos = position;
+vLiquidObjNormal = normal;`
         );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
 uniform float uLiquidTime;
-varying vec3 vLiquidPos;`
+varying vec3 vLiquidPos;
+varying vec3 vLiquidObjNormal;`
         )
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
 float lw1 = sin(vLiquidPos.x * 4.4 + uLiquidTime * 1.45 + cos(vLiquidPos.y * 3.8 - uLiquidTime * 0.95));
 float lw2 = cos(vLiquidPos.y * 5.0 - uLiquidTime * 1.2 + sin(vLiquidPos.x * 3.2 + uLiquidTime * 0.85));
-normal = normalize(normal + vec3(lw1 * 0.048, lw2 * 0.048, 0.0));`
+normal = normalize(normal + vec3(lw1 * 0.055, lw2 * 0.055, 0.0));`
+        )
+        .replace(
+          '#include <dithering_fragment>',
+          `float chromeWave = sin(vLiquidPos.x * 3.6 - vLiquidPos.y * 4.2 + uLiquidTime * 1.15 + vLiquidObjNormal.x * 2.4);
+float dispRim = pow(1.0 - abs(normalize(vNormal).z), 1.65);
+vec3 dispSpectrum = vec3(
+  0.5 + 0.5 * sin(chromeWave * 2.8 + 0.9),
+  0.5 + 0.5 * sin(chromeWave * 2.8 + 2.3),
+  0.5 + 0.5 * sin(chromeWave * 2.8 + 4.1)
+);
+gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.72 + dispSpectrum * 0.58, dispRim * 0.56);
+#include <dithering_fragment>`
         );
     };
 

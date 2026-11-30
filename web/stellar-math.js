@@ -140,7 +140,16 @@ export function createRingParticles(count, seed = 4209) {
   return particles;
 }
 
-export function evaluateParticlePosition(particle, cx, cy, maxRadius, scrollProgress, timeSec) {
+export function evaluateParticlePosition(
+  particle,
+  cx,
+  cy,
+  maxRadius,
+  scrollProgress,
+  timeSec,
+  options = {}
+) {
+  const { trailIntensity = 1, scrollDirection = 1 } = options;
   const p = clamp01(scrollProgress);
   if (p <= particle.emitDelay) {
     return {
@@ -172,19 +181,21 @@ export function evaluateParticlePosition(particle, cx, cy, maxRadius, scrollProg
   const x = cx + Math.cos(swirlAngle) * radialDist;
   const y = cy + Math.sin(swirlAngle) * radialDist;
 
-  const velocityFactor = Math.sin(Math.min(1, burstT) * Math.PI) * (1 - burstT * 0.65);
+  const activeTrail = clamp01(trailIntensity);
+  const dir = scrollDirection < 0 ? -1 : 1;
+  const fadeIn = clamp01(burstT / 0.14);
+  const burstVelocity = Math.max(0.32 * fadeIn, Math.sin(Math.min(1, burstT) * Math.PI) * (1 - burstT * 0.45));
   const tailLength = Math.max(
     0,
-    velocityFactor * (particle.isSparkleStar ? 22 : 28) * particle.ringFactor
+    burstVelocity * activeTrail * (particle.isSparkleStar ? 24 : 32) * particle.ringFactor
   );
-  const tailDist = Math.max(0, radialDist - tailLength);
-  const tailAngle = swirlAngle - 0.04 * velocityFactor;
+  const tailDist = dir > 0 ? Math.max(0, radialDist - tailLength) : radialDist + tailLength;
+  const tailAngle = swirlAngle - dir * 0.042 * (tailLength / 28);
   const prevX = cx + Math.cos(tailAngle) * tailDist;
   const prevY = cy + Math.sin(tailAngle) * tailDist;
 
   const wave = 0.5 + 0.5 * Math.sin(timeSec * particle.twinkleSpeed + particle.phase);
   const twinkle = 0.35 + 0.65 * Math.pow(wave, 2);
-  const fadeIn = clamp01(burstT / 0.14);
   const edgeFade = Math.max(0.22, 1 - Math.abs(particle.ringFactor - 0.72) * 0.65);
 
   return {

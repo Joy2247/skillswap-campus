@@ -330,10 +330,10 @@ h1, h2, h3, p { margin: 0; }
 .vortex-center-anchor { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
 .vortex-flare {
   position: absolute; width: 156px; height: 156px; border-radius: 50%; opacity: 0; filter: blur(18px);
-  background: radial-gradient(circle, #ffffff 0%, rgba(167, 139, 250, 0.72) 36%, rgba(79, 57, 246, 0) 76%);
+  background: radial-gradient(circle, #ffffff 0%, rgba(203, 213, 225, 0.52) 38%, rgba(148, 163, 184, 0) 76%);
 }
 .vortex-star-wrap { position: relative; }
-.vortex-star-logo { width: 66px; height: 66px; display: grid; place-items: center; font-size: 2.6rem; color: var(--mint-electric); filter: drop-shadow(0 0 28px rgba(167, 139, 250, 0.78)); }
+.vortex-star-logo { width: 66px; height: 66px; display: grid; place-items: center; font-size: 2.6rem; color: #cbd5e1; filter: drop-shadow(0 0 24px rgba(226, 232, 240, 0.45)); }
 .vortex-beyond { position: relative; z-index: 4; font-size: clamp(3.2rem, 8.2vw, 6.8rem); line-height: .94; letter-spacing: -.045em; font-weight: 600; }
 .vortex-bottom-row { position: relative; z-index: 4; display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
 .vortex-paragraphs { max-width: 360px; display: grid; gap: 12px; font-size: .85rem; line-height: 1.55; color: rgba(209, 227, 221, 0.86); }
@@ -409,11 +409,11 @@ h1, h2, h3, p { margin: 0; }
     180deg,
     #000000 0%,
     #000000 8%,
-    #0d0824 22%,
-    #251b62 38%,
-    #4f39f6 52%,
-    #a78bfa 68%,
-    #d1e3dd 82%,
+    #11131a 22%,
+    #2d3342 38%,
+    #64748b 54%,
+    #cbd5e1 72%,
+    #e2e8f0 84%,
     #f3f4f6 93%,
     #f3f4f6 100%
   );
@@ -423,11 +423,11 @@ h1, h2, h3, p { margin: 0; }
     180deg,
     #f3f4f6 0%,
     #f3f4f6 7%,
-    #d1e3dd 18%,
-    #a78bfa 32%,
-    #4f39f6 48%,
-    #251b62 62%,
-    #0d0824 78%,
+    #e2e8f0 16%,
+    #cbd5e1 28%,
+    #64748b 46%,
+    #2d3342 62%,
+    #11131a 78%,
     #000000 92%,
     #000000 100%
   );
@@ -439,10 +439,10 @@ h1, h2, h3, p { margin: 0; }
   will-change: transform, opacity;
 }
 .seam-orb-a {
-  background: radial-gradient(ellipse 38% 32% at 36% 50%, rgba(167, 139, 250, 0.42) 0%, rgba(79, 57, 246, 0.28) 42%, transparent 72%);
+  background: radial-gradient(ellipse 38% 32% at 36% 50%, rgba(209, 227, 221, 0.42) 0%, rgba(148, 163, 184, 0.28) 42%, transparent 72%);
 }
 .seam-orb-b {
-  background: radial-gradient(ellipse 36% 30% at 68% 50%, rgba(209, 227, 221, 0.36) 0%, rgba(167, 139, 250, 0.2) 44%, transparent 72%);
+  background: radial-gradient(ellipse 36% 30% at 68% 50%, rgba(255, 255, 255, 0.34) 0%, rgba(203, 213, 225, 0.2) 44%, transparent 72%);
 }
 
 /* Scene 5c: Three Opposing Parallax Random Skill Credit-Card Columns */
