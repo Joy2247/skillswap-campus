@@ -11,7 +11,6 @@ const state = {
   category: allSkills.name,
   authMethod: 'otp',
   loginMode: 'login',
-  themePref: 'system',
   otp: {
     email: '',
     step: 'email',
@@ -23,58 +22,11 @@ const state = {
   data: null,
   dashboard: null,
 };
-const THEME_STORAGE_KEY = 'skillswap-theme';
-const themeMq = matchMedia('(prefers-color-scheme: dark)');
-const reducedMotionMq = matchMedia('(prefers-reduced-motion: reduce)');
 let otpCooldownTimer = 0;
-let themeAnimTimer = 0;
-let themeTransitionSeq = 0;
-
-function readStoredTheme() {
-  try {
-    const val = localStorage.getItem(THEME_STORAGE_KEY);
-    return val === 'light' || val === 'dark' || val === 'system' ? val : 'system';
-  } catch {
-    return 'system';
-  }
-}
-
-function commitTheme(pref, resolved) {
-  state.themePref = pref;
-  const rootEl = document.documentElement;
-  rootEl.dataset.theme = resolved;
-  rootEl.dataset.themePref = pref;
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#08090f' : '#f3f4f6');
-  document.querySelectorAll('#theme-switch [data-theme-choice]').forEach(btn => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === pref));
-  });
-}
-
-function applyTheme(pref, { animate = false, originEl = null } = {}) {
-  const normalized = pref === 'light' || pref === 'dark' ? pref : 'system';
-  const resolved = normalized === 'system' ? (themeMq.matches ? 'dark' : 'light') : normalized;
-  const rootEl = document.documentElement;
-  const seq = ++themeTransitionSeq;
-  if (animate && !reducedMotionMq.matches) {
-    clearTimeout(themeAnimTimer);
-    const r = originEl?.getBoundingClientRect();
-    const tx = r ? r.left + r.width / 2 : (window.innerWidth || 1280) * 0.5;
-    const ty = r ? r.top + r.height / 2 : 34;
-    rootEl.style.setProperty('--theme-tx', `${tx.toFixed(1)}px`);
-    rootEl.style.setProperty('--theme-ty', `${ty.toFixed(1)}px`);
-    rootEl.classList.remove('theme-rippling');
-    void rootEl.offsetWidth;
-    rootEl.classList.add('theme-animating', 'theme-rippling');
-    commitTheme(normalized, resolved);
-    themeAnimTimer = setTimeout(() => {
-      if (seq === themeTransitionSeq) rootEl.classList.remove('theme-animating', 'theme-rippling');
-    }, 520);
-    return;
-  }
-  commitTheme(normalized, resolved);
-}
-const CARD_THEMES = ['chrome-rose', 'mint-glow', 'cobalt-ice', 'bone-sand', 'peach-linen', 'velvet-fade'];
+const CARD_THEMES = [
+  'chrome-rose', 'mint-glow', 'cobalt-ice', 'bone-sand', 'peach-linen', 'velvet-fade',
+  'warm-blush', 'butter-cream', 'sky-mist', 'forest-slate', 'mauve-dusk', 'slate-indigo',
+];
 const updateOrbit = setupSkillOrbit(document.querySelector('.skill-stage'));
 let showcaseController = null;
 let stopOfferReveal;
@@ -724,13 +676,6 @@ function feedback(id) {
 }
 
 document.addEventListener('click', async event => {
-  const themeBtn = event.target.closest('button[data-theme-choice]');
-  if (themeBtn) {
-    const choice = themeBtn.dataset.themeChoice;
-    try { localStorage.setItem(THEME_STORAGE_KEY, choice); } catch {}
-    applyTheme(choice, { animate: true, originEl: themeBtn });
-    return;
-  }
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const { action, id, verb, category } = button.dataset;
@@ -804,10 +749,6 @@ window.addEventListener('hashchange', () => {
 showcaseController = initStellarShowcase({
   onNavigate: navigate,
   onGetStarted: () => navigate('login'),
-});
-applyTheme(readStoredTheme(), { animate: false });
-themeMq.addEventListener('change', () => {
-  if (state.themePref === 'system') applyTheme('system', { animate: true });
 });
 renderAccount();
 renderPage();

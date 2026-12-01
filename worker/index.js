@@ -18,6 +18,14 @@ const samples = [
   ['nikhil','Nikhil Bhat','BA Communication','Public Speaking','Communication','Interview Practice','Structure a two-minute talk and practise delivery with a peer.',45],
   ['riya','Riya Patel','BCom','Spreadsheet Budgeting','Business & Finance','Data Visualisation','Build a basic budget template with formulas and category summaries.',45],
   ['omar','Omar Ali','BSc Sports Science','Badminton Footwork','Sports & Fitness','Conversational Spanish','Practise basic court movement and recovery steps through slow drills.',30],
+  ['zoya','Zoya Ahmed','BDes Interaction Design','UI Motion & Micro-interactions','Design','Watercolor Sketching','Animate smooth button states, easing curves, and interactive prototypes.',60],
+  ['arjun','Arjun Deshmukh','BTech CSE','Git & GitHub Workflows','Tech','Acoustic Fingerstyle','Master branches, pull requests, rebasing, and clean team commits.',45],
+  ['nisha','Nisha Reddy','BA Economics','Excel Pivot Dashboards','Business & Finance','French Pronunciation','Turn messy club expense sheets into interactive pivot summaries.',45],
+  ['kunal','Kunal Malhotra','BSc Data Science','SQL Query Essentials','Data & AI','Sketching Portraits','Write clean joins, window functions, and aggregations on real tables.',60],
+  ['priya','Priya Nair','BA Music','Acoustic Fingerstyle','Music & Performance','Podcast Audio Mixing','Learn thumb-independent picking patterns and clean chord transitions.',45],
+  ['sid','Siddharth Rao','BDes Communication','Podcast Audio Mixing','Media','UI Motion & Micro-interactions','Clean room noise, balance vocals, and export broadcast-ready episodes.',60],
+  ['elena','Elena D Souza','BA Literature','Essay Editing & Clarity','Writing & Literature','Origami Geometry','Tighten thesis statements, structure arguments, and cut filler prose.',30],
+  ['vikram','Vikram Kapoor','BTech Mechanical','3D CAD Basics','Crafts & DIY','Chess Endgames','Model a printable desk stand with clean constraints and fillets.',90],
 ];
 
 const encoder = new TextEncoder();
@@ -149,7 +157,7 @@ function cookie(request, value, age) {
   return `skillswap=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}`;
 }
 async function seed(db) {
-  if (await db.prepare("SELECT id FROM offers WHERE id='sample-omar'").first()) return;
+  if (await db.prepare("SELECT id FROM offers WHERE id='sample-vikram'").first()) return;
   await db.batch(samples.flatMap(([handle, name, program, title, category, wants, description, minutes]) => {
     const id = 'sample-' + handle;
     return [

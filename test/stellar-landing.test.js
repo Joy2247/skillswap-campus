@@ -21,6 +21,12 @@ describe('stellar landing math, particles, orbit, and CSP security invariants', 
     assert.equal(cardThemeForCategory('Lifestyle'), 'velvet-fade');
     assert.equal(cardThemeForCategory('Data & AI'), 'cobalt-ice');
     assert.equal(cardThemeForCategory('Media'), 'chrome-rose');
+    assert.equal(cardThemeForCategory('Crafts & DIY'), 'warm-blush');
+    assert.equal(cardThemeForCategory('Writing & Literature'), 'butter-cream');
+    assert.equal(cardThemeForCategory('Languages'), 'sky-mist');
+    assert.equal(cardThemeForCategory('Environment'), 'forest-slate');
+    assert.equal(cardThemeForCategory('Music & Performance'), 'mauve-dusk');
+    assert.equal(cardThemeForCategory('Math & Statistics'), 'slate-indigo');
     for (const cat of categories) {
       assert.ok(cardThemeForCategory(cat.name));
     }

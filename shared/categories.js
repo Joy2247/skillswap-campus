@@ -36,8 +36,27 @@ export const CARD_THEMES_BY_TONE = {
   pink: 'velvet-fade',
 };
 
+export const CARD_THEME_BY_CATEGORY = {
+  Tech: 'mint-glow',
+  'Data & AI': 'cobalt-ice',
+  'Math & Statistics': 'slate-indigo',
+  'Science & Research': 'mint-glow',
+  Environment: 'forest-slate',
+  Design: 'bone-sand',
+  Media: 'chrome-rose',
+  'Writing & Literature': 'butter-cream',
+  'Music & Performance': 'mauve-dusk',
+  'Crafts & DIY': 'warm-blush',
+  Languages: 'sky-mist',
+  Communication: 'butter-cream',
+  Career: 'peach-linen',
+  'Business & Finance': 'peach-linen',
+  Lifestyle: 'velvet-fade',
+  'Sports & Fitness': 'sky-mist',
+};
+
 const themeByCategory = new Map(
-  categories.map(({ name, tone }) => [name, CARD_THEMES_BY_TONE[tone] || 'chrome-rose'])
+  categories.map(({ name, tone }) => [name, CARD_THEME_BY_CATEGORY[name] || CARD_THEMES_BY_TONE[tone] || 'chrome-rose'])
 );
 
 export function cardThemeForCategory(categoryName) {

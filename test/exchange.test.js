@@ -36,7 +36,7 @@ test('seeded example circle, two-person and three-person live matches, and sessi
   const { call, register, offer } = setup();
   const first = await call('/api/discover');
   assert.deepEqual(new Set(first.data.offers.map(offer => offer.category)), new Set(categories.map(category => category.name)));
-  assert.equal(first.data.offers.length, categories.length);
+  assert.equal(first.data.offers.length, 24);
   assert.deepEqual(first.data.mostWanted, { skill: 'Data Visualisation', learners: 2, sample: 1 });
   assert.equal(first.data.matches[0].length, 3);
   assert.deepEqual(first.data.impact, { completed: 0, minutes: 0, members: 0 });
@@ -145,7 +145,7 @@ test('vercel function adapter forwards rewritten routes, cookies, and POST bodie
   const discoverRes = await vercelFn.fetch(new Request('https://skillswap.vercel.app/api?__path=discover'));
   assert.equal(discoverRes.status, 200);
   const discoverData = await discoverRes.json();
-  assert.equal(discoverData.offers.length, categories.length);
+  assert.equal(discoverData.offers.length, 24);
 
   const regRes = await vercelFn.fetch(new Request('https://skillswap.vercel.app/api?__path=register', {
     method: 'POST',
