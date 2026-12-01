@@ -15,8 +15,6 @@ const state = {
     email: '',
     step: 'email',
     existingAccount: true,
-    delivery: 'email',
-    previewCode: '',
     cooldownUntil: 0,
   },
   data: null,
@@ -115,12 +113,7 @@ function renderAuthFlow(host, { inDialog = false, after = null } = {}) {
               <span class="otp-sent-badge">6-DIGIT VERIFICATION CODE</span>
               <p class="dialog-intro">Sent to <strong>${esc(otp.email)}</strong></p>
             </div>
-            ${otp.delivery === 'preview' && otp.previewCode
-              ? `<div class="otp-preview-box" role="status">
-                  <span>Instant verification preview (set <code>RESEND_API_KEY</code> for live inbox):</span>
-                  <button type="button" class="otp-code-chip" id="otp-fill-preview" title="Click to fill code">${esc(otp.previewCode)}</button>
-                </div>`
-              : '<p class="otp-inbox-note">Check your email inbox (or spam folder) and enter the 6-digit code within 10 minutes.</p>'}
+            <p class="otp-inbox-note">Check your email inbox (or spam folder) and enter the 6-digit code within 10 minutes.</p>
             <form id="otp-verify-form">
               <label>Verification code
                 <input id="otp-code-input" class="otp-code-input" name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
@@ -191,12 +184,11 @@ function renderAuthFlow(host, { inDialog = false, after = null } = {}) {
           email: res.email || body.email,
           step: 'verify',
           existingAccount: Boolean(res.existingAccount),
-          delivery: res.delivery || 'email',
-          previewCode: res.previewCode || '',
           cooldownUntil: Date.now() + 25000,
         };
-        toast(res.delivery === 'email' ? 'OTP sent to your email.' : 'OTP code generated.');
+        toast('OTP code sent to your email.');
         renderAuthFlow(host, { inDialog, after });
+        host.querySelector('#otp-code-input')?.focus();
         reveal(Array.from(host.querySelectorAll('.otp-step-card > *')), { distance: 10, duration: 0.28 });
       } catch (error) {
         alert.textContent = error.message;
@@ -209,16 +201,8 @@ function renderAuthFlow(host, { inDialog = false, after = null } = {}) {
   }
 
   if (method === 'otp' && verifyStep) {
-    host.querySelector('#otp-fill-preview')?.addEventListener('click', () => {
-      const input = host.querySelector('#otp-code-input');
-      if (input) {
-        input.value = state.otp.previewCode;
-        input.focus();
-      }
-    });
     host.querySelector('#otp-change-email')?.addEventListener('click', () => {
       state.otp.step = 'email';
-      state.otp.previewCode = '';
       renderAuthFlow(host, { inDialog, after });
     });
     const resendBtn = host.querySelector('#otp-resend-btn');
@@ -240,11 +224,9 @@ function renderAuthFlow(host, { inDialog = false, after = null } = {}) {
         if (resendBtn.disabled) return;
         resendBtn.disabled = true;
         try {
-          const res = await api('auth/otp/request', { email: state.otp.email });
-          state.otp.delivery = res.delivery || 'email';
-          state.otp.previewCode = res.previewCode || '';
+          await api('auth/otp/request', { email: state.otp.email });
           state.otp.cooldownUntil = Date.now() + 25000;
-          toast(res.delivery === 'email' ? 'New OTP sent to your email.' : 'New OTP generated.');
+          toast('New OTP sent to your email.');
           renderAuthFlow(host, { inDialog, after });
         } catch (error) {
           toast(error.message, true);
@@ -263,7 +245,7 @@ function renderAuthFlow(host, { inDialog = false, after = null } = {}) {
       try {
         const body = Object.fromEntries(new FormData(verForm));
         const res = await api('auth/otp/verify', { ...body, email: state.otp.email });
-        state.otp = { email: '', step: 'email', existingAccount: true, delivery: 'email', previewCode: '', cooldownUntil: 0 };
+        state.otp = { email: '', step: 'email', existingAccount: true, cooldownUntil: 0 };
         if (inDialog && dialog.open) dialog.close();
         toast(res.created ? 'Welcome to SkillSwap!' : 'Signed in with email.');
         await refresh();

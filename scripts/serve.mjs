@@ -2,6 +2,7 @@ import './build.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { openDatabase } from './database.mjs';
+import { createRuntimeMailEnv } from './mailer.mjs';
 
 const { default: worker } = await import('../dist/server/index.js');
 const path = process.env.CAMPUSSWAP_DB ?? 'data/campusswap.sqlite';
@@ -20,9 +21,7 @@ const server = createServer(async (incoming, outgoing) => {
     });
     const response = await worker.fetch(request, {
       DB: binding,
-      RESEND_API_KEY: process.env.RESEND_API_KEY,
-      OTP_FROM_EMAIL: process.env.OTP_FROM_EMAIL,
-      OTP_WEBHOOK_URL: process.env.OTP_WEBHOOK_URL,
+      ...createRuntimeMailEnv(),
     });
     outgoing.writeHead(response.status, Object.fromEntries(response.headers));
     outgoing.end(Buffer.from(await response.arrayBuffer()));

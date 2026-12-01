@@ -177,114 +177,190 @@ test('vercel function adapter forwards rewritten routes, cookies, and POST bodie
   assert.equal(foreignRes.status, 403);
 });
 
-test('email OTP signup, verification limits, existing-account login, and webhook delivery work end to end', async () => {
+test('email OTP signup via real SMTP client, verification limits, existing-account login, and zero on-screen code leak', async () => {
+  const net = await import('node:net');
+  const { sendSmtpEmail } = await import('../scripts/mailer.mjs');
   const db = openDatabase(':memory:');
   const origin = 'https://skillswap.test';
   const email = 'NewStudent@Campus.Edu';
 
-  // 1. Request OTP in built-in preview mode (no RESEND_API_KEY / OTP_WEBHOOK_URL)
-  const req1 = await worker.fetch(new Request(`${origin}/api/auth/otp/request`, {
+  // 0. Without email credentials configured, server returns 503 and NEVER leaks previewCode
+  const unconfigured = await worker.fetch(new Request(`${origin}/api/auth/otp/request`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: origin },
     body: JSON.stringify({ email }),
   }), { DB: db });
-  assert.equal(req1.status, 200);
-  const req1Body = await req1.json();
-  assert.equal(req1Body.ok, true);
-  assert.equal(req1Body.email, 'newstudent@campus.edu');
-  assert.equal(req1Body.existingAccount, false);
-  assert.equal(req1Body.delivery, 'preview');
-  assert.match(req1Body.previewCode, /^\d{6}$/);
+  assert.equal(unconfigured.status, 503);
+  const unconfBody = await unconfigured.json();
+  assert.equal(unconfBody.previewCode, undefined);
 
-  // 2. Cooldown blocks immediate duplicate OTP request
-  const reqTooSoon = await worker.fetch(new Request(`${origin}/api/auth/otp/request`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: origin },
-    body: JSON.stringify({ email }),
-  }), { DB: db });
-  assert.equal(reqTooSoon.status, 429);
-
-  // 3. Wrong OTP fails with 401
-  const badVerify = await worker.fetch(new Request(`${origin}/api/auth/otp/verify`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: origin },
-    body: JSON.stringify({ email, code: '000000', name: 'New Student', programme: 'Design' }),
-  }), { DB: db });
-  assert.equal(badVerify.status, 401);
-
-  // 4. Correct OTP without name/programme asks to complete profile before creating account
-  const missingProfile = await worker.fetch(new Request(`${origin}/api/auth/otp/verify`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: origin },
-    body: JSON.stringify({ email, code: req1Body.previewCode }),
-  }), { DB: db });
-  assert.equal(missingProfile.status, 400);
-
-  // 5. Correct OTP with name & programme creates account with 100 Starter SC and sets session cookie
-  const okVerify = await worker.fetch(new Request(`${origin}/api/auth/otp/verify`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: origin },
-    body: JSON.stringify({
-      email,
-      code: req1Body.previewCode,
-      name: 'Maya Verma',
-      programme: 'B.Des Interaction',
-    }),
-  }), { DB: db });
-  assert.equal(okVerify.status, 200);
-  const okBody = await okVerify.json();
-  assert.equal(okBody.ok, true);
-  assert.equal(okBody.created, true);
-  const sessionCookie = okVerify.headers.get('Set-Cookie').split(';')[0];
-  assert.match(sessionCookie, /^skillswap=/);
-
-  // Verify account received 100 Starter SC and email is persisted
-  const discoverRes = await worker.fetch(new Request(`${origin}/api/discover`, {
-    headers: { Cookie: sessionCookie },
-  }), { DB: db });
-  assert.equal(discoverRes.status, 200);
-  const discover = await discoverRes.json();
-  assert.equal(discover.account.name, 'Maya Verma');
-  assert.equal(discover.account.email, 'newstudent@campus.edu');
-  assert.equal(discover.account.balance, 100);
-
-  // 6. Existing email OTP request via webhook reports existingAccount: true and delivery: 'email'
-  await db.prepare('UPDATE email_otps SET created = 0 WHERE email = ?')
-    .bind('newstudent@campus.edu')
-    .run();
-
-  const delivered = [];
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = async (url, init) => {
-    delivered.push({ url, payload: JSON.parse(init.body) });
-    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  // Spin up a local RFC-compliant SMTP test server to verify real SMTP AUTH LOGIN + MIME delivery
+  const smtpMessages = [];
+  const smtpServer = net.createServer(socket => {
+    socket.setEncoding('utf8');
+    socket.write('220 smtp.campus.test ESMTP ready\r\n');
+    let state = 'CMD';
+    let authStep = 0;
+    let dataBuf = '';
+    let lineBuf = '';
+    socket.on('data', chunk => {
+      lineBuf += chunk;
+      let idx;
+      while ((idx = lineBuf.indexOf('\r\n')) >= 0) {
+        const line = lineBuf.slice(0, idx);
+        lineBuf = lineBuf.slice(idx + 2);
+        if (state === 'DATA') {
+          if (line === '.') {
+            smtpMessages.push(dataBuf);
+            dataBuf = '';
+            state = 'CMD';
+            socket.write('250 2.0.0 Queued\r\n');
+          } else {
+            dataBuf += (line.startsWith('..') ? line.slice(1) : line) + '\n';
+          }
+          continue;
+        }
+        if (authStep === 1) {
+          authStep = 2;
+          socket.write('334 UGFzc3dvcmQ6\r\n');
+          continue;
+        }
+        if (authStep === 2) {
+          authStep = 0;
+          socket.write('235 2.7.0 Authenticated\r\n');
+          continue;
+        }
+        if (/^EHLO/i.test(line)) socket.write('250-smtp.campus.test\r\n250 AUTH LOGIN\r\n');
+        else if (/^AUTH LOGIN/i.test(line)) { authStep = 1; socket.write('334 VXNlcm5hbWU6\r\n'); }
+        else if (/^MAIL FROM:/i.test(line)) socket.write('250 OK\r\n');
+        else if (/^RCPT TO:/i.test(line)) socket.write('250 OK\r\n');
+        else if (/^DATA$/i.test(line)) { state = 'DATA'; socket.write('354 End data with <CR><LF>.<CR><LF>\r\n'); }
+        else if (/^QUIT/i.test(line)) { socket.write('221 Bye\r\n'); socket.end(); }
+      }
+    });
+  });
+  await new Promise(resolveListen => smtpServer.listen(0, '127.0.0.1', resolveListen));
+  const smtpPort = smtpServer.address().port;
+  const mailEnv = {
+    DB: db,
+    sendSmtpMail: msg => sendSmtpEmail({
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: String(smtpPort),
+      SMTP_SECURE: 'false',
+      SMTP_USER: 'mailer@gmail.com',
+      SMTP_PASS: 'abcd efgh ijkl mnop',
+    }, msg),
   };
 
   try {
-    const req2 = await worker.fetch(new Request(`${origin}/api/auth/otp/request`, {
+    // 1. Request OTP via real SMTP client — never returns previewCode to browser
+    const req1 = await worker.fetch(new Request(`${origin}/api/auth/otp/request`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: origin },
       body: JSON.stringify({ email }),
-    }), { DB: db, OTP_WEBHOOK_URL: 'https://mailer.example/otp' });
-    assert.equal(req2.status, 200);
-    const req2Body = await req2.json();
-    assert.equal(req2Body.existingAccount, true);
-    assert.equal(req2Body.delivery, 'email');
-    assert.equal(req2Body.previewCode, undefined);
-    assert.equal(delivered.length, 1);
-    assert.equal(delivered[0].payload.to, 'newstudent@campus.edu');
-    assert.match(delivered[0].payload.code, /^\d{6}$/);
+    }), mailEnv);
+    assert.equal(req1.status, 200);
+    const req1Body = await req1.json();
+    assert.equal(req1Body.ok, true);
+    assert.equal(req1Body.email, 'newstudent@campus.edu');
+    assert.equal(req1Body.existingAccount, false);
+    assert.equal(req1Body.delivery, 'email');
+    assert.equal(req1Body.previewCode, undefined);
+    assert.equal(smtpMessages.length, 1);
+    const otpMatch = smtpMessages[0].match(/Use verification code (\d{6})/);
+    assert.ok(otpMatch, 'Expected 6-digit OTP inside delivered SMTP email body');
+    const deliveredCode = otpMatch[1];
 
-    // Existing account verifies with just email + code (no name/programme needed)
-    const loginVerify = await worker.fetch(new Request(`${origin}/api/auth/otp/verify`, {
+    // 2. Cooldown blocks immediate duplicate OTP request
+    const reqTooSoon = await worker.fetch(new Request(`${origin}/api/auth/otp/request`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: origin },
-      body: JSON.stringify({ email, code: delivered[0].payload.code }),
+      body: JSON.stringify({ email }),
+    }), mailEnv);
+    assert.equal(reqTooSoon.status, 429);
+
+    // 3. Wrong OTP fails with 401
+    const badVerify = await worker.fetch(new Request(`${origin}/api/auth/otp/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: origin },
+      body: JSON.stringify({ email, code: '000000', name: 'New Student', programme: 'Design' }),
     }), { DB: db });
-    assert.equal(loginVerify.status, 200);
-    const loginBody = await loginVerify.json();
-    assert.equal(loginBody.created, false);
+    assert.equal(badVerify.status, 401);
+
+    // 4. Correct OTP without name/programme asks to complete profile before creating account
+    const missingProfile = await worker.fetch(new Request(`${origin}/api/auth/otp/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: origin },
+      body: JSON.stringify({ email, code: deliveredCode }),
+    }), { DB: db });
+    assert.equal(missingProfile.status, 400);
+
+    // 5. Correct OTP with name & programme creates account with 100 Starter SC and sets session cookie
+    const okVerify = await worker.fetch(new Request(`${origin}/api/auth/otp/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: origin },
+      body: JSON.stringify({
+        email,
+        code: deliveredCode,
+        name: 'Maya Verma',
+        programme: 'B.Des Interaction',
+      }),
+    }), { DB: db });
+    assert.equal(okVerify.status, 200);
+    const okBody = await okVerify.json();
+    assert.equal(okBody.ok, true);
+    assert.equal(okBody.created, true);
+    const sessionCookie = okVerify.headers.get('Set-Cookie').split(';')[0];
+    assert.match(sessionCookie, /^skillswap=/);
+
+    const discoverRes = await worker.fetch(new Request(`${origin}/api/discover`, {
+      headers: { Cookie: sessionCookie },
+    }), { DB: db });
+    assert.equal(discoverRes.status, 200);
+    const discover = await discoverRes.json();
+    assert.equal(discover.account.name, 'Maya Verma');
+    assert.equal(discover.account.email, 'newstudent@campus.edu');
+    assert.equal(discover.account.balance, 100);
+
+    // 6. Existing email OTP request via webhook reports existingAccount: true and delivery: 'email'
+    await db.prepare('UPDATE email_otps SET created = 0 WHERE email = ?')
+      .bind('newstudent@campus.edu')
+      .run();
+
+    const delivered = [];
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      delivered.push({ url, payload: JSON.parse(init.body) });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    try {
+      const req2 = await worker.fetch(new Request(`${origin}/api/auth/otp/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: origin },
+        body: JSON.stringify({ email }),
+      }), { DB: db, OTP_WEBHOOK_URL: 'https://mailer.example/otp' });
+      assert.equal(req2.status, 200);
+      const req2Body = await req2.json();
+      assert.equal(req2Body.existingAccount, true);
+      assert.equal(req2Body.delivery, 'email');
+      assert.equal(req2Body.previewCode, undefined);
+      assert.equal(delivered.length, 1);
+      assert.equal(delivered[0].payload.to, 'newstudent@campus.edu');
+      assert.match(delivered[0].payload.code, /^\d{6}$/);
+
+      const loginVerify = await worker.fetch(new Request(`${origin}/api/auth/otp/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: origin },
+        body: JSON.stringify({ email, code: delivered[0].payload.code }),
+      }), { DB: db });
+      assert.equal(loginVerify.status, 200);
+      const loginBody = await loginVerify.json();
+      assert.equal(loginBody.created, false);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   } finally {
-    globalThis.fetch = origFetch;
+    smtpServer.close();
   }
 });

@@ -110,6 +110,23 @@ async function uniqueHandleForEmail(db, email) {
   return 'user_' + hex(crypto.getRandomValues(new Uint8Array(4)));
 }
 async function sendOtpEmail(env, email, code) {
+  const subject = `Your SkillSwap verification code: ${code}`;
+  const text = `Use verification code ${code} to sign in to SkillSwap. This code expires in 10 minutes.`;
+  const html = `<div style="font-family:system-ui,sans-serif;padding:24px;background:#101118;color:#f8fafc;border-radius:16px">
+    <p style="letter-spacing:.14em;font-size:12px;color:#d1e3dd;margin:0 0 8px">SKILLSWAP CAMPUS EXCHANGE</p>
+    <h2 style="margin:0 0 12px;font-size:20px">Your one-time verification code</h2>
+    <div style="font-family:monospace;font-size:32px;font-weight:800;letter-spacing:.22em;padding:14px 18px;background:#181a28;border:1px solid #484394;border-radius:12px;display:inline-block;color:#ffffff">${code}</div>
+    <p style="margin:14px 0 0;color:#cbd5e1;font-size:14px">Enter this 6-digit code in SkillSwap within 10 minutes. If you did not request this code, you can safely ignore this email.</p>
+  </div>`;
+
+  if (typeof env.sendSmtpMail === 'function') {
+    try {
+      await env.sendSmtpMail({ to: email, subject, text, html });
+      return { delivery: 'email' };
+    } catch {
+      fail(502, 'Could not send verification email via SMTP. Check SMTP_USER and SMTP_PASS.');
+    }
+  }
   const resendKey = typeof env.RESEND_API_KEY === 'string' ? env.RESEND_API_KEY.trim() : '';
   const webhookUrl = typeof env.OTP_WEBHOOK_URL === 'string' ? env.OTP_WEBHOOK_URL.trim() : '';
   if (resendKey) {
@@ -120,33 +137,25 @@ async function sendOtpEmail(env, email, code) {
         Authorization: `Bearer ${resendKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        from,
-        to: [email],
-        subject: `Your SkillSwap verification code: ${code}`,
-        text: `Use verification code ${code} to sign in to SkillSwap. This code expires in 10 minutes.`,
-        html: `<div style="font-family:system-ui,sans-serif;padding:24px;background:#0b0c12;color:#f8fafc;border-radius:16px">
-          <p style="letter-spacing:.14em;font-size:12px;color:#a78bfa;margin:0 0 8px">SKILLSWAP CAMPUS EXCHANGE</p>
-          <h2 style="margin:0 0 12px;font-size:20px">Your one-time verification code</h2>
-          <div style="font-family:monospace;font-size:32px;font-weight:800;letter-spacing:.22em;padding:14px 18px;background:#161826;border:1px solid #4f39f6;border-radius:12px;display:inline-block">${code}</div>
-          <p style="margin:14px 0 0;color:#cbd5e1;font-size:14px">Enter this 6-digit code in SkillSwap within 10 minutes. If you did not request this code, you can safely ignore this email.</p>
-        </div>`,
-      }),
+      body: JSON.stringify({ from, to: [email], subject, text, html }),
     });
-    if (!response.ok) fail(502, 'Could not send verification email right now. Try again shortly.');
+    if (!response.ok) {
+      let detail = '';
+      try { detail = (await response.json())?.message || ''; } catch {}
+      fail(502, detail ? `Email provider rejected delivery: ${detail}` : 'Could not send verification email right now.');
+    }
     return { delivery: 'email' };
   }
   if (webhookUrl) {
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ to: email, code, expiresMinutes: 10 }),
+      body: JSON.stringify({ to: email, code, subject, text, html, expiresMinutes: 10 }),
     });
     if (!response.ok) fail(502, 'Could not deliver verification email right now.');
     return { delivery: 'email' };
   }
-  console.info('[SkillSwap OTP]', email, '->', code);
-  return { delivery: 'preview', previewCode: code };
+  fail(503, 'Email delivery is not configured yet. Add SMTP_USER and SMTP_PASS in .env.local (or Vercel Environment Variables) to send OTP codes to your email.');
 }
 async function publicToken(request) {
   const token = request.headers.get('cookie')?.match(/(?:^|;\s*)skillswap=([a-f0-9]{48})(?:;|$)/)?.[1];
