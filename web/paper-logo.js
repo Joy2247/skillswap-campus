@@ -260,13 +260,26 @@ function createShaderProgram(gl, vertSrc, fragSrc) {
   return program;
 }
 
+export function isLowPowerDevice() {
+  if (typeof window === 'undefined') return false;
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const narrow = (window.innerWidth || 1280) <= 820;
+  const lowCores = typeof navigator !== 'undefined' && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
+  const lowMem = typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4;
+  const saveData = Boolean(typeof navigator !== 'undefined' && navigator.connection?.saveData);
+  return Boolean(coarse || narrow || lowCores || lowMem || saveData);
+}
+
 /**
  * Mounts a strict-CSP WebGL2 Paper LiquidMetal shader into a container element.
  * Injects zero <style> tags and zero blob: URLs.
  */
-export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false } = {}) {
+export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false, lowPower = false } = {}) {
   if (!host || host.dataset.paperMounted === '1') return null;
   if (typeof WebGL2RenderingContext === 'undefined') return null;
+  if (lowPower && (host.classList.contains('wave-star-bg') || host.classList.contains('deck-front-star'))) {
+    return null;
+  }
 
   const canvas = host.ownerDocument.createElement('canvas');
   canvas.className = 'paper-logo-canvas';
@@ -278,6 +291,7 @@ export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false }
     antialias: false,
     depth: false,
     stencil: false,
+    powerPreference: 'low-power',
   });
   if (!gl) return null;
 
@@ -358,20 +372,29 @@ export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false }
   let disposed = false;
   let texture = null;
   let rafId = null;
-  let visible = true;
+  let visible = false;
   let baseSpeed = reducedMotion ? 0 : preset.speed;
   let speedBoost = 1;
   let elapsedMs = 2400;
   let lastTick = performance.now();
+  let lastDrawAt = 0;
+  const minFrameIntervalMs = lowPower ? 34 : 23;
+
+  function isHostShown() {
+    return visible && !host.ownerDocument.hidden && !host.closest('[hidden]');
+  }
 
   function resizeCanvas() {
     if (disposed) return;
-    const rect = host.getBoundingClientRect();
-    const cssW = Math.max(16, Math.round(rect.width || host.clientWidth || 34));
-    const cssH = Math.max(16, Math.round(rect.height || host.clientHeight || 34));
-    const pixelRatio = Math.min(2.5, Math.max(1.5, window.devicePixelRatio || 1));
-    const pxW = Math.round(cssW * pixelRatio);
-    const pxH = Math.round(cssH * pixelRatio);
+    const cssW = Math.max(16, Math.round(host.clientWidth || 34));
+    const cssH = Math.max(16, Math.round(host.clientHeight || 34));
+    const maxDpr = lowPower ? 1.15 : 1.55;
+    const rawDpr = Math.min(maxDpr, Math.max(1, window.devicePixelRatio || 1));
+    const maxPx = lowPower ? 220 : 340;
+    const clampScale = Math.min(1, maxPx / Math.max(cssW * rawDpr, cssH * rawDpr));
+    const pixelRatio = rawDpr * clampScale;
+    const pxW = Math.max(16, Math.round(cssW * pixelRatio));
+    const pxH = Math.max(16, Math.round(cssH * pixelRatio));
     if (canvas.width !== pxW || canvas.height !== pxH) {
       canvas.width = pxW;
       canvas.height = pxH;
@@ -379,34 +402,38 @@ export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false }
       gl.useProgram(program);
       gl.uniform2f(loc.u_resolution, pxW, pxH);
       gl.uniform1f(loc.u_pixelRatio, pixelRatio);
-      drawFrame(performance.now());
+      renderOnce();
     }
   }
 
-  function drawFrame(now) {
+  function renderOnce() {
     if (disposed) return;
-    const dt = Math.min(80, Math.max(0, now - lastTick));
-    lastTick = now;
-    const activeSpeed = visible && !host.ownerDocument.hidden ? baseSpeed * speedBoost : 0;
-    if (activeSpeed !== 0) {
-      elapsedMs += dt * activeSpeed;
-    }
-
     gl.useProgram(program);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(loc.u_time, elapsedMs * 0.001);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
 
-    if (activeSpeed !== 0) {
-      rafId = requestAnimationFrame(drawFrame);
-    } else {
+  function drawFrame(now) {
+    if (disposed) return;
+    const activeSpeed = isHostShown() ? baseSpeed * speedBoost : 0;
+    if (activeSpeed === 0) {
       rafId = null;
+      return;
     }
+    if (now - lastDrawAt >= minFrameIntervalMs) {
+      const dt = Math.min(80, Math.max(0, now - lastTick));
+      lastTick = now;
+      lastDrawAt = now;
+      elapsedMs += dt * activeSpeed;
+      renderOnce();
+    }
+    rafId = requestAnimationFrame(drawFrame);
   }
 
   function syncLoop() {
     if (disposed) return;
-    const shouldAnimate = visible && !host.ownerDocument.hidden && baseSpeed * speedBoost !== 0;
+    const shouldAnimate = isHostShown() && baseSpeed * speedBoost !== 0;
     if (shouldAnimate && rafId === null) {
       lastTick = performance.now();
       rafId = requestAnimationFrame(drawFrame);
@@ -416,6 +443,7 @@ export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false }
     }
   }
 
+  visible = true;
   resizeCanvas();
   host.classList.add('has-paper-shader');
 
@@ -434,7 +462,7 @@ export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false }
     gl.uniform1i(loc.u_image, 0);
     gl.uniform1f(loc.u_imageAspectRatio, imageData.width / Math.max(1, imageData.height));
     gl.uniform1i(loc.u_isImage, 1);
-    drawFrame(performance.now());
+    renderOnce();
   });
 
   const resizeObserver =
@@ -455,8 +483,9 @@ export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false }
 
   const onVisibility = () => syncLoop();
   host.ownerDocument.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('hashchange', onVisibility);
 
-  drawFrame(performance.now());
+  renderOnce();
   syncLoop();
 
   return {
@@ -469,7 +498,7 @@ export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false }
     setReducedMotion(isReduced) {
       baseSpeed = isReduced ? 0 : preset.speed;
       syncLoop();
-      if (isReduced) drawFrame(performance.now());
+      if (isReduced) renderOnce();
     },
     destroy() {
       disposed = true;
@@ -477,6 +506,7 @@ export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false }
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
       host.ownerDocument.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('hashchange', onVisibility);
       if (texture) gl.deleteTexture(texture);
       gl.deleteBuffer(posBuf);
       gl.deleteProgram(program);
@@ -490,12 +520,14 @@ export function mountPaperLogo(host, { theme = 'chrome', reducedMotion = false }
 
 export function setupPaperLogos(root = document) {
   const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const lowPower = isLowPowerDevice();
   const hosts = Array.from(root.querySelectorAll('[data-paper-logo]'));
   const instances = hosts
     .map((el) =>
       mountPaperLogo(el, {
         theme: el.dataset.paperLogo || 'chrome',
         reducedMotion: Boolean(mq?.matches),
+        lowPower,
       })
     )
     .filter(Boolean);

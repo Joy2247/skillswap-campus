@@ -9,9 +9,12 @@ import {
   getPinnedElementScrollTop,
 } from './stellar-math.js';
 import { renderArtMarkup } from './stellar-art.js';
+import { isLowPowerDevice } from './paper-logo.js';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true, limitCallbacks: true });
 
+const TAU = Math.PI * 2;
 const VORTEX_COLORS = ['#ffffff', '#d8b4fe', '#d1e3dd', '#5762d5'];
 const SCROLL_INTERRUPT_KEYS = new Set([
   'ArrowUp',
@@ -315,24 +318,45 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     });
   }
 
-  // Particle Vortex Renderer (Scene 4)
+  // Particle Vortex Renderer (Scene 4) — batched by color & paused when off-screen
+  const lowPower = isLowPowerDevice();
   const vortexCanvas = document.getElementById('vortex-canvas');
-  const ringParticles = createRingParticles(1350, 4209);
+  const vortexCtx = vortexCanvas?.getContext('2d', { alpha: true }) || null;
+  const ringParticles = createRingParticles(lowPower ? 380 : 780, 4209);
   const vortexStart = performance.now();
+  const frameIntervalMs = lowPower ? 32 : 16;
+  let lastVortexDrawAt = 0;
+  let lastWaveDrawAt = 0;
+  let vortexCssW = 0;
+  let vortexCssH = 0;
+  let vortexDpr = 1;
+
+  function syncVortexSize() {
+    if (!vortexCanvas || !vortexSection || !vortexCtx) return;
+    vortexDpr = lowPower ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
+    vortexCssW = Math.max(300, vortexSection.clientWidth || window.innerWidth || 360);
+    vortexCssH = Math.max(300, vortexSection.clientHeight || window.innerHeight || 640);
+    const pw = Math.round(vortexCssW * vortexDpr);
+    const ph = Math.round(vortexCssH * vortexDpr);
+    if (vortexCanvas.width !== pw || vortexCanvas.height !== ph) {
+      vortexCanvas.width = pw;
+      vortexCanvas.height = ph;
+    }
+  }
+
+  const circleBuckets = VORTEX_COLORS.map(() => []);
+  const trailBuckets = VORTEX_COLORS.map(() => []);
+  const sparkleHalos = [];
+  const sparkleCores = [];
 
   function drawVortexFrame(now) {
-    if (!vortexCanvas || !vortexSection) return;
-    const ctx = vortexCanvas.getContext('2d');
-    if (!ctx) return;
+    if (!vortexCanvas || !vortexSection || !vortexCtx) return;
+    if (!vortexCssW || !vortexCssH) syncVortexSize();
+    const ctx = vortexCtx;
+    const w = vortexCssW;
+    const h = vortexCssH;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(300, vortexSection.clientWidth || window.innerWidth);
-    const h = Math.max(300, vortexSection.clientHeight || window.innerHeight);
-    if (vortexCanvas.width !== Math.round(w * dpr) || vortexCanvas.height !== Math.round(h * dpr)) {
-      vortexCanvas.width = Math.round(w * dpr);
-      vortexCanvas.height = Math.round(h * dpr);
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(vortexDpr, 0, 0, vortexDpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     const p = vortexProgress;
@@ -361,39 +385,45 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     }
 
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    if (!lowPower) ctx.globalCompositeOperation = 'lighter';
 
     if (p < 0.58) {
       const waveT = clamp01((p - 0.02) / 0.48);
       const waveAlpha = (1 - waveT) * 0.48;
       if (waveAlpha > 0.01) {
         ctx.strokeStyle = `rgba(167, 139, 250, ${waveAlpha.toFixed(3)})`;
-        ctx.lineWidth = 2.6 * (1 - waveT * 0.6);
+        ctx.lineWidth = 2.4 * (1 - waveT * 0.6);
         ctx.beginPath();
-        ctx.arc(cx, cy, maxRadius * (0.06 + waveT * 1.15), 0, Math.PI * 2);
+        ctx.arc(cx, cy, maxRadius * (0.06 + waveT * 1.15), 0, TAU);
         ctx.stroke();
 
         ctx.strokeStyle = `rgba(209, 227, 221, ${(waveAlpha * 0.68).toFixed(3)})`;
-        ctx.lineWidth = 1.5 * (1 - waveT * 0.6);
+        ctx.lineWidth = 1.4 * (1 - waveT * 0.6);
         ctx.beginPath();
-        ctx.arc(cx, cy, maxRadius * (0.1 + waveT * 0.94), 0, Math.PI * 2);
+        ctx.arc(cx, cy, maxRadius * (0.1 + waveT * 0.94), 0, TAU);
         ctx.stroke();
       }
     }
 
-    const nebulaAlpha = clamp01((p - 0.08) / 0.4) * 0.28;
-    if (nebulaAlpha > 0.01) {
+    const nebulaAlpha = clamp01((p - 0.08) / 0.4) * 0.26;
+    if (nebulaAlpha > 0.01 && !lowPower) {
       const grad = ctx.createRadialGradient(cx, cy, maxRadius * 0.12, cx, cy, maxRadius * 1.2);
       grad.addColorStop(0, 'rgba(0,0,0,0)');
       grad.addColorStop(0.45, `rgba(79, 57, 246, ${nebulaAlpha.toFixed(3)})`);
-      grad.addColorStop(0.72, `rgba(167, 139, 250, ${(nebulaAlpha * 0.45).toFixed(3)})`);
-      grad.addColorStop(0.88, `rgba(110, 125, 171, ${(nebulaAlpha * 0.42).toFixed(3)})`);
+      grad.addColorStop(0.76, `rgba(167, 139, 250, ${(nebulaAlpha * 0.42).toFixed(3)})`);
       grad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(cx, cy, maxRadius * 1.25, 0, Math.PI * 2);
+      ctx.arc(cx, cy, maxRadius * 1.22, 0, TAU);
       ctx.fill();
     }
+
+    for (let c = 0; c < VORTEX_COLORS.length; c += 1) {
+      circleBuckets[c].length = 0;
+      trailBuckets[c].length = 0;
+    }
+    sparkleHalos.length = 0;
+    sparkleCores.length = 0;
 
     const evalOpts = {
       trailIntensity: vortexTrailIntensity,
@@ -403,83 +433,167 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     for (let i = 0; i < ringParticles.length; i += 1) {
       const pt = ringParticles[i];
       const pos = evaluateParticlePosition(pt, cx, cy, maxRadius, p, timeSec, evalOpts);
-      if (pos.alpha <= 0.01 || pos.radius <= 0.05) continue;
+      if (pos.alpha <= 0.02 || pos.radius <= 0.05) continue;
 
-      const color = VORTEX_COLORS[pt.colorIndex % VORTEX_COLORS.length];
+      const cIdx = pt.colorIndex % VORTEX_COLORS.length;
       if (pos.tailLength > 0.9) {
-        ctx.globalAlpha = pos.alpha * 0.62;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = Math.max(0.7, pos.radius * 0.72);
-        ctx.beginPath();
-        ctx.moveTo(pos.prevX, pos.prevY);
-        ctx.lineTo(pos.x, pos.y);
-        ctx.stroke();
+        trailBuckets[cIdx].push(pos.prevX, pos.prevY, pos.x, pos.y);
       }
 
       if (pt.isSparkleStar) {
-        ctx.globalAlpha = pos.alpha * 0.34;
-        ctx.fillStyle = '#c4b5fd';
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, pos.radius * 2 * pos.twinkleScale, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.globalAlpha = Math.min(1, pos.alpha * 1.1);
-        ctx.fillStyle = '#ffffff';
-        drawFourPointSparkle(ctx, pos.x, pos.y, pos.radius * 1.18 * pos.twinkleScale, pt.angle + timeSec * 0.8);
+        const haloR = pos.radius * 1.9 * pos.twinkleScale;
+        sparkleHalos.push(pos.x, pos.y, haloR);
+        sparkleCores.push(pos.x, pos.y, pos.radius * 1.16 * pos.twinkleScale, pt.angle + timeSec * 0.8);
       } else {
-        ctx.globalAlpha = pos.alpha;
-        ctx.fillStyle = color;
+        circleBuckets[cIdx].push(pos.x, pos.y, pos.radius);
+      }
+    }
+
+    const baseAlpha = clamp01(p * 1.8) * 0.86;
+    if (vortexTrailIntensity > 0.02) {
+      ctx.globalAlpha = baseAlpha * 0.56;
+      ctx.lineWidth = 1.15;
+      for (let c = 0; c < VORTEX_COLORS.length; c += 1) {
+        const segs = trailBuckets[c];
+        if (!segs.length) continue;
+        ctx.strokeStyle = VORTEX_COLORS[c];
         ctx.beginPath();
-        ctx.arc(pos.x, pos.y, pos.radius, 0, Math.PI * 2);
+        for (let j = 0; j < segs.length; j += 4) {
+          ctx.moveTo(segs[j], segs[j + 1]);
+          ctx.lineTo(segs[j + 2], segs[j + 3]);
+        }
+        ctx.stroke();
+      }
+    }
+
+    ctx.globalAlpha = baseAlpha;
+    for (let c = 0; c < VORTEX_COLORS.length; c += 1) {
+      const pts = circleBuckets[c];
+      if (!pts.length) continue;
+      ctx.fillStyle = VORTEX_COLORS[c];
+      ctx.beginPath();
+      for (let j = 0; j < pts.length; j += 3) {
+        const x = pts[j];
+        const y = pts[j + 1];
+        const r = pts[j + 2];
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, TAU);
+      }
+      ctx.fill();
+    }
+
+    if (sparkleHalos.length) {
+      ctx.globalAlpha = baseAlpha * 0.34;
+      ctx.fillStyle = '#c4b5fd';
+      ctx.beginPath();
+      for (let j = 0; j < sparkleHalos.length; j += 3) {
+        const x = sparkleHalos[j];
+        const y = sparkleHalos[j + 1];
+        const r = sparkleHalos[j + 2];
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, TAU);
+      }
+      ctx.fill();
+
+      ctx.globalAlpha = Math.min(1, baseAlpha * 1.12);
+      ctx.fillStyle = '#ffffff';
+      if (lowPower) {
+        ctx.beginPath();
+        for (let j = 0; j < sparkleCores.length; j += 4) {
+          const x = sparkleCores[j];
+          const y = sparkleCores[j + 1];
+          const s = sparkleCores[j + 2] * 1.65;
+          ctx.moveTo(x, y - s);
+          ctx.lineTo(x + s, y);
+          ctx.lineTo(x, y + s);
+          ctx.lineTo(x - s, y);
+          ctx.closePath();
+        }
         ctx.fill();
+      } else {
+        for (let j = 0; j < sparkleCores.length; j += 4) {
+          drawFourPointSparkle(ctx, sparkleCores[j], sparkleCores[j + 1], sparkleCores[j + 2], sparkleCores[j + 3]);
+        }
       }
     }
     ctx.restore();
   }
 
   function tickVortex(now) {
-    if (!isActiveRoute || isReducedMotion) {
+    if (!isActiveRoute || isReducedMotion || !vortexActive) {
       vortexRaf = null;
       return;
     }
-    if (vortexActive || vortexProgress > 0.01) drawVortexFrame(now);
+    if (now - lastVortexDrawAt >= frameIntervalMs) {
+      lastVortexDrawAt = now;
+      drawVortexFrame(now);
+    }
     vortexRaf = requestAnimationFrame(tickVortex);
   }
 
-  // Kinetic Harmonic Wave Renderer (Scene 4b)
+  function startVortexLoop() {
+    vortexActive = true;
+    if (!isActiveRoute || isReducedMotion || vortexRaf) return;
+    vortexLastFrameNow = performance.now();
+    vortexRaf = requestAnimationFrame(tickVortex);
+  }
+
+  function stopVortexLoop() {
+    vortexActive = false;
+    if (vortexRaf) {
+      cancelAnimationFrame(vortexRaf);
+      vortexRaf = null;
+    }
+  }
+
+  // Kinetic Harmonic Wave Renderer (Scene 4b) — paused when off-screen
   const waveCanvas = document.getElementById('wave-canvas');
+  const waveCtx = waveCanvas?.getContext('2d', { alpha: true }) || null;
   const waveStart = performance.now();
+  let waveCssW = 0;
+  let waveCssH = 0;
+  let waveDpr = 1;
+
+  function syncWaveSize() {
+    if (!waveCanvas || !waveSection || !waveCtx) return;
+    waveDpr = lowPower ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
+    waveCssW = Math.max(300, waveSection.clientWidth || window.innerWidth || 360);
+    waveCssH = Math.max(240, waveSection.clientHeight || window.innerHeight || 640);
+    const pw = Math.round(waveCssW * waveDpr);
+    const ph = Math.round(waveCssH * waveDpr);
+    if (waveCanvas.width !== pw || waveCanvas.height !== ph) {
+      waveCanvas.width = pw;
+      waveCanvas.height = ph;
+    }
+  }
+
+  const WAVE_BANDS = [
+    { amp: 44, freq: 0.0046, spd: 1.15, phase: 0, color: 'rgba(167, 139, 250, 0.76)', lw: 2.4 },
+    { amp: 34, freq: 0.0068, spd: -1.35, phase: 1.4, color: 'rgba(79, 57, 246, 0.68)', lw: 2.1 },
+    { amp: 24, freq: 0.0094, spd: 1.75, phase: 2.7, color: 'rgba(110, 125, 171, 0.54)', lw: 1.6 },
+    { amp: 16, freq: 0.0124, spd: -2.05, phase: 4.1, color: 'rgba(209, 227, 221, 0.58)', lw: 1.2 },
+  ];
 
   function drawWaveFrame(now) {
-    if (!waveCanvas || !waveSection) return;
-    const ctx = waveCanvas.getContext('2d');
-    if (!ctx) return;
+    if (!waveCanvas || !waveSection || !waveCtx) return;
+    if (!waveCssW || !waveCssH) syncWaveSize();
+    const ctx = waveCtx;
+    const w = waveCssW;
+    const h = waveCssH;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(300, waveSection.clientWidth || window.innerWidth);
-    const h = Math.max(240, waveSection.clientHeight || window.innerHeight);
-    if (waveCanvas.width !== Math.round(w * dpr) || waveCanvas.height !== Math.round(h * dpr)) {
-      waveCanvas.width = Math.round(w * dpr);
-      waveCanvas.height = Math.round(h * dpr);
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(waveDpr, 0, 0, waveDpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     const timeSec = isReducedMotion ? 0 : (now - waveStart) * 0.001;
     const midY = h * 0.52;
-    const waves = [
-      { amp: 44, freq: 0.0046, spd: 1.15, phase: 0, color: 'rgba(167, 139, 250, 0.76)', lw: 2.4 },
-      { amp: 34, freq: 0.0068, spd: -1.35, phase: 1.4, color: 'rgba(79, 57, 246, 0.68)', lw: 2.1 },
-      { amp: 24, freq: 0.0094, spd: 1.75, phase: 2.7, color: 'rgba(110, 125, 171, 0.54)', lw: 1.6 },
-      { amp: 16, freq: 0.0124, spd: -2.05, phase: 4.1, color: 'rgba(209, 227, 221, 0.58)', lw: 1.2 },
-    ];
+    const stepX = lowPower ? 14 : 10;
 
-    for (const band of waves) {
+    for (const band of WAVE_BANDS) {
       ctx.beginPath();
       ctx.strokeStyle = band.color;
       ctx.lineWidth = band.lw;
-      for (let x = 0; x <= w; x += 8) {
-        const amp = band.amp * (0.65 + waveProgress * 0.72);
+      const amp = band.amp * (0.65 + waveProgress * 0.72);
+      for (let x = 0; x <= w; x += stepX) {
         const y =
           midY +
           Math.sin(x * band.freq + timeSec * band.spd + waveProgress * 5 + band.phase) * amp +
@@ -492,12 +606,29 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
   }
 
   function tickWave(now) {
-    if (!isActiveRoute || isReducedMotion) {
+    if (!isActiveRoute || isReducedMotion || !waveActive) {
       waveRaf = null;
       return;
     }
-    if (waveActive) drawWaveFrame(now);
+    if (now - lastWaveDrawAt >= frameIntervalMs) {
+      lastWaveDrawAt = now;
+      drawWaveFrame(now);
+    }
     waveRaf = requestAnimationFrame(tickWave);
+  }
+
+  function startWaveLoop() {
+    waveActive = true;
+    if (!isActiveRoute || isReducedMotion || waveRaf) return;
+    waveRaf = requestAnimationFrame(tickWave);
+  }
+
+  function stopWaveLoop() {
+    waveActive = false;
+    if (waveRaf) {
+      cancelAnimationFrame(waveRaf);
+      waveRaf = null;
+    }
   }
 
   // Build GSAP ScrollTriggers ONLY while Landing is active
@@ -514,6 +645,11 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
         });
       }
 
+      const scrubVal = lowPower ? 0.42 : 0.85;
+      syncVortexSize();
+      syncWaveSize();
+      drawWaveFrame(performance.now());
+
       if (isReducedMotion) {
         vortexProgress = 0.8;
         waveProgress = 0.65;
@@ -522,35 +658,37 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
         return;
       }
 
-      // Dynamic gradient light motion inside out-of-scene seam bridges between light <-> dark scenes
-      root.querySelectorAll('.seam-bridge').forEach((bridge) => {
-        const orbA = bridge.querySelector('.seam-orb-a');
-        const orbB = bridge.querySelector('.seam-orb-b');
-        if (orbA) {
-          gsap.fromTo(
-            orbA,
-            { xPercent: -12, opacity: 0.65 },
-            {
-              xPercent: 14,
-              opacity: 1,
-              ease: 'none',
-              scrollTrigger: { trigger: bridge, start: 'top bottom', end: 'bottom top', scrub: 0.9 },
-            }
-          );
-        }
-        if (orbB) {
-          gsap.fromTo(
-            orbB,
-            { xPercent: 12, opacity: 0.58 },
-            {
-              xPercent: -14,
-              opacity: 0.96,
-              ease: 'none',
-              scrollTrigger: { trigger: bridge, start: 'top bottom', end: 'bottom top', scrub: 0.9 },
-            }
-          );
-        }
-      });
+      // Dynamic gradient light motion inside out-of-scene seam bridges between light <-> dark scenes (skip on low-power mobile)
+      if (!lowPower) {
+        root.querySelectorAll('.seam-bridge').forEach((bridge) => {
+          const orbA = bridge.querySelector('.seam-orb-a');
+          const orbB = bridge.querySelector('.seam-orb-b');
+          if (orbA) {
+            gsap.fromTo(
+              orbA,
+              { xPercent: -12, opacity: 0.65 },
+              {
+                xPercent: 14,
+                opacity: 1,
+                ease: 'none',
+                scrollTrigger: { trigger: bridge, start: 'top bottom', end: 'bottom top', scrub: 0.7 },
+              }
+            );
+          }
+          if (orbB) {
+            gsap.fromTo(
+              orbB,
+              { xPercent: 12, opacity: 0.58 },
+              {
+                xPercent: -14,
+                opacity: 0.96,
+                ease: 'none',
+                scrollTrigger: { trigger: bridge, start: 'top bottom', end: 'bottom top', scrub: 0.7 },
+              }
+            );
+          }
+        });
+      }
 
       // Sleek approach reveal helper so section headings glide smoothly into full legibility before pin locks
       function revealOnApproach(targets, triggerEl, { y = 26, opacity = 0.15, stagger = 0.08 } = {}) {
@@ -568,15 +706,15 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
               trigger: triggerEl,
               start: 'top 86%',
               end: 'top 14%',
-              scrub: 0.85,
+              scrub: scrubVal,
             },
           }
         );
       }
 
-      // Scene 2 Hero card float
+      // Scene 2 Hero card float (skip idle infinite loop on lowPower mobile)
       const cardFloat = heroSection?.querySelector('.hero-stage-float');
-      if (cardFloat) {
+      if (cardFloat && !lowPower) {
         gsap.to(cardFloat, { y: -10, duration: 3.4, repeat: -1, yoyo: true, ease: 'sine.inOut' });
       }
 
@@ -586,9 +724,9 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
           scrollTrigger: {
             trigger: marqueeSection,
             start: 'top top',
-            end: '+=2800',
+            end: lowPower ? '+=2000' : '+=2800',
             pin: true,
-            scrub: 1.05,
+            scrub: scrubVal,
             anticipatePin: 1,
             onEnter: () => updateSceneIndicators(2),
             onEnterBack: () => updateSceneIndicators(2),
@@ -627,26 +765,27 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
           scrollTrigger: {
             trigger: vortexSection,
             start: 'top top',
-            end: '+=2600',
+            end: lowPower ? '+=1900' : '+=2600',
             pin: true,
-            scrub: 1.05,
+            scrub: scrubVal,
             anticipatePin: 1,
             onEnter: () => {
-              vortexActive = true;
+              startVortexLoop();
               updateSceneIndicators(3);
             },
             onLeave: () => {
-              vortexActive = false;
+              stopVortexLoop();
             },
             onEnterBack: () => {
-              vortexActive = true;
+              startVortexLoop();
               updateSceneIndicators(3);
             },
             onLeaveBack: () => {
-              vortexActive = false;
+              stopVortexLoop();
             },
             onUpdate: (self) => {
               vortexProgress = self.progress;
+              if (!vortexActive && self.progress > 0.01) drawVortexFrame(performance.now());
             },
           },
         });
@@ -671,23 +810,23 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
           scrollTrigger: {
             trigger: waveSection,
             start: 'top top',
-            end: '+=2100',
+            end: lowPower ? '+=1550' : '+=2100',
             pin: true,
-            scrub: 1.05,
+            scrub: scrubVal,
             anticipatePin: 1,
             onEnter: () => {
-              waveActive = true;
+              startWaveLoop();
               updateSceneIndicators(4);
             },
             onLeave: () => {
-              waveActive = false;
+              stopWaveLoop();
             },
             onEnterBack: () => {
-              waveActive = true;
+              startWaveLoop();
               updateSceneIndicators(4);
             },
             onLeaveBack: () => {
-              waveActive = false;
+              stopWaveLoop();
             },
             onUpdate: (self) => {
               waveProgress = self.progress;
@@ -709,9 +848,9 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
             scrollTrigger: {
               trigger: triptychSection,
               pin: true,
-              scrub: 1.05,
+              scrub: scrubVal,
               start: 'top top',
-              end: () => `+=${Math.max(2400, dist() * 1.85)}`,
+              end: () => `+=${Math.max(lowPower ? 1700 : 2400, dist() * (lowPower ? 1.45 : 1.85))}`,
               anticipatePin: 1,
               invalidateOnRefresh: true,
               onEnter: () => updateSceneIndicators(5),
@@ -735,9 +874,9 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
           scrollTrigger: {
             trigger: parallaxSection,
             start: 'top top',
-            end: '+=2100',
+            end: lowPower ? '+=1550' : '+=2100',
             pin: true,
-            scrub: 1.05,
+            scrub: scrubVal,
             anticipatePin: 1,
             onEnter: () => updateSceneIndicators(7),
             onEnterBack: () => updateSceneIndicators(7),
@@ -768,9 +907,9 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
           scrollTrigger: {
             trigger: finaleSection,
             start: 'top top',
-            end: '+=3200',
+            end: lowPower ? '+=2300' : '+=3200',
             pin: true,
-            scrub: 1.05,
+            scrub: scrubVal,
             anticipatePin: 1,
             onEnter: () => updateSceneIndicators(8),
             onEnterBack: () => updateSceneIndicators(9),
@@ -856,31 +995,46 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     [finaleSection, 'finale'],
   ].filter(([el]) => Boolean(el));
 
-  function updateCursorSectionMode(clientX, clientY) {
+  const SCENE_CURSOR_MAP = {
+    0: 'hero',
+    1: 'hero',
+    2: 'marquee',
+    3: 'vortex',
+    4: 'wave',
+    5: 'triptych',
+    6: 'parallax',
+    7: 'parallax',
+    8: 'finale',
+    9: 'finale',
+  };
+  let lastModeCheckAt = 0;
+
+  function updateCursorSectionMode(now) {
     if (!showcaseCursor) return;
-    const hit = document.elementFromPoint(clientX, clientY);
-    const hitSection = hit instanceof Element ? hit.closest('#landing > section[id]') : null;
-    if (hitSection) {
-      const match = cursorSections.find(([el]) => el === hitSection);
-      if (match) {
-        showcaseCursor.dataset.cursorMode = match[1];
-        return;
+    if (now - lastModeCheckAt < 120) return;
+    lastModeCheckAt = now;
+    const mapped = SCENE_CURSOR_MAP[activeScene];
+    if (mapped) {
+      if (showcaseCursor.dataset.cursorMode !== mapped) {
+        showcaseCursor.dataset.cursorMode = mapped;
       }
+      return;
     }
     for (const [el, mode] of cursorSections) {
       const r = el.getBoundingClientRect();
-      if (clientY >= r.top && clientY <= r.bottom) {
+      if (cursorTargetY >= r.top && cursorTargetY <= r.bottom) {
         showcaseCursor.dataset.cursorMode = mode;
         return;
       }
     }
   }
 
-  function tickCursor() {
+  function tickCursor(now) {
     if (!showcaseCursor || !isActiveRoute || isReducedMotion || isCoarsePointer) {
       cursorRaf = 0;
       return;
     }
+    updateCursorSectionMode(now);
     cursorX += (cursorTargetX - cursorX) * 0.24;
     cursorY += (cursorTargetY - cursorY) * 0.24;
     showcaseCursor.style.setProperty('--cx', `${cursorX.toFixed(1)}px`);
@@ -893,7 +1047,7 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
   }
 
   const onShowcasePointerMove = (e) => {
-    if (!showcaseCursor || !isActiveRoute || !preloaderDone || isReducedMotion || isCoarsePointer) return;
+    if (!showcaseCursor || !isActiveRoute || !preloaderDone || isReducedMotion || isCoarsePointer || lowPower) return;
     if (siteHeader && e.target instanceof Node && siteHeader.contains(e.target)) {
       showcaseCursor.hidden = true;
       return;
@@ -901,7 +1055,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     if (showcaseCursor.hidden) showcaseCursor.hidden = false;
     cursorTargetX = e.clientX;
     cursorTargetY = e.clientY;
-    updateCursorSectionMode(e.clientX, e.clientY);
     if (!cursorRaf) cursorRaf = requestAnimationFrame(tickCursor);
   };
 
@@ -909,34 +1062,59 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     if (showcaseCursor) showcaseCursor.hidden = true;
   };
 
-  if (!isReducedMotion && !isCoarsePointer) {
+  if (!isReducedMotion && !isCoarsePointer && !lowPower) {
     root.addEventListener('pointermove', onShowcasePointerMove, { passive: true });
     root.addEventListener('pointerleave', onShowcasePointerLeave);
   }
 
-  if (heroCard && !isReducedMotion && !isCoarsePointer) {
+  if (heroCard && !isReducedMotion && !isCoarsePointer && !lowPower) {
+    let heroTiltRaf = 0;
+    let hx = 0;
+    let hy = 0;
     heroCard.addEventListener('pointermove', (e) => {
-      const r = heroCard.getBoundingClientRect();
-      const rx = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * -10;
-      const ry = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 14;
-      heroCard.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    });
+      hx = e.clientX;
+      hy = e.clientY;
+      if (heroTiltRaf) return;
+      heroTiltRaf = requestAnimationFrame(() => {
+        heroTiltRaf = 0;
+        const r = heroCard.getBoundingClientRect();
+        const rx = ((hy - r.top) / Math.max(1, r.height) - 0.5) * -10;
+        const ry = ((hx - r.left) / Math.max(1, r.width) - 0.5) * 14;
+        heroCard.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+      });
+    }, { passive: true });
     heroCard.addEventListener('pointerleave', () => {
       heroCard.style.transform = '';
     });
   }
 
-  if (deckCluster && !isReducedMotion && !isCoarsePointer) {
+  if (deckCluster && !isReducedMotion && !isCoarsePointer && !lowPower) {
+    let deckTiltRaf = 0;
+    let dx = 0;
+    let dy = 0;
     marqueeSection?.addEventListener('pointermove', (e) => {
-      const r = marqueeSection.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
-      const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
-      deckCluster.style.transform = `rotateX(${(-ny * 6).toFixed(2)}deg) rotateY(${(nx * 8).toFixed(2)}deg)`;
-    });
+      dx = e.clientX;
+      dy = e.clientY;
+      if (deckTiltRaf) return;
+      deckTiltRaf = requestAnimationFrame(() => {
+        deckTiltRaf = 0;
+        const r = marqueeSection.getBoundingClientRect();
+        const nx = (dx - r.left) / Math.max(1, r.width) - 0.5;
+        const ny = (dy - r.top) / Math.max(1, r.height) - 0.5;
+        deckCluster.style.transform = `rotateX(${(-ny * 6).toFixed(2)}deg) rotateY(${(nx * 8).toFixed(2)}deg)`;
+      });
+    }, { passive: true });
     marqueeSection?.addEventListener('pointerleave', () => {
       deckCluster.style.transform = '';
     });
   }
+
+  const onViewportResize = () => {
+    if (!isActiveRoute) return;
+    syncVortexSize();
+    syncWaveSize();
+  };
+  window.addEventListener('resize', onViewportResize, { passive: true });
 
   // User manual scroll interrupt for showreel
   const onWheel = () => stopTour();
@@ -960,8 +1138,6 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
       isActiveRoute = true;
       buildTimelines();
       requestAnimationFrame(() => ScrollTrigger.refresh());
-      if (!isReducedMotion && !vortexRaf) vortexRaf = requestAnimationFrame(tickVortex);
-      if (!isReducedMotion && !waveRaf) waveRaf = requestAnimationFrame(tickWave);
       if (!preloaderDone) {
         replayPreloader();
       } else {
@@ -983,14 +1159,8 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
       if (!isActiveRoute && !ctxGSAP) return;
       isActiveRoute = false;
       stopTour();
-      if (vortexRaf) {
-        cancelAnimationFrame(vortexRaf);
-        vortexRaf = null;
-      }
-      if (waveRaf) {
-        cancelAnimationFrame(waveRaf);
-        waveRaf = null;
-      }
+      stopVortexLoop();
+      stopWaveLoop();
       siteHeader?.classList.add('is-visible');
       updateHudVisibility();
       ctxGSAP?.revert();
@@ -999,6 +1169,7 @@ export function setupStellarLanding({ onNavigate, onGetStarted, paperLogos = [] 
     },
     destroy() {
       this.deactivate();
+      window.removeEventListener('resize', onViewportResize);
       root.removeEventListener('pointermove', onShowcasePointerMove);
       root.removeEventListener('pointerleave', onShowcasePointerLeave);
       window.removeEventListener('wheel', onWheel);
