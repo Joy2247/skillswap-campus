@@ -9,10 +9,71 @@ const categoryByName = new Map(categories.map(category => [category.name, catego
 const state = {
   page: null,
   category: allSkills.name,
+  authMethod: 'otp',
   loginMode: 'login',
+  themePref: 'system',
+  otp: {
+    email: '',
+    step: 'email',
+    existingAccount: true,
+    delivery: 'email',
+    previewCode: '',
+    cooldownUntil: 0,
+  },
   data: null,
   dashboard: null,
 };
+const THEME_STORAGE_KEY = 'skillswap-theme';
+const themeMq = matchMedia('(prefers-color-scheme: dark)');
+const reducedMotionMq = matchMedia('(prefers-reduced-motion: reduce)');
+let otpCooldownTimer = 0;
+let themeAnimTimer = 0;
+let themeTransitionSeq = 0;
+
+function readStoredTheme() {
+  try {
+    const val = localStorage.getItem(THEME_STORAGE_KEY);
+    return val === 'light' || val === 'dark' || val === 'system' ? val : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+function commitTheme(pref, resolved) {
+  state.themePref = pref;
+  const rootEl = document.documentElement;
+  rootEl.dataset.theme = resolved;
+  rootEl.dataset.themePref = pref;
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', resolved === 'dark' ? '#08090f' : '#f3f4f6');
+  document.querySelectorAll('#theme-switch [data-theme-choice]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.themeChoice === pref));
+  });
+}
+
+function applyTheme(pref, { animate = false, originEl = null } = {}) {
+  const normalized = pref === 'light' || pref === 'dark' ? pref : 'system';
+  const resolved = normalized === 'system' ? (themeMq.matches ? 'dark' : 'light') : normalized;
+  const rootEl = document.documentElement;
+  const seq = ++themeTransitionSeq;
+  if (animate && !reducedMotionMq.matches) {
+    clearTimeout(themeAnimTimer);
+    const r = originEl?.getBoundingClientRect();
+    const tx = r ? r.left + r.width / 2 : (window.innerWidth || 1280) * 0.5;
+    const ty = r ? r.top + r.height / 2 : 34;
+    rootEl.style.setProperty('--theme-tx', `${tx.toFixed(1)}px`);
+    rootEl.style.setProperty('--theme-ty', `${ty.toFixed(1)}px`);
+    rootEl.classList.remove('theme-rippling');
+    void rootEl.offsetWidth;
+    rootEl.classList.add('theme-animating', 'theme-rippling');
+    commitTheme(normalized, resolved);
+    themeAnimTimer = setTimeout(() => {
+      if (seq === themeTransitionSeq) rootEl.classList.remove('theme-animating', 'theme-rippling');
+    }, 520);
+    return;
+  }
+  commitTheme(normalized, resolved);
+}
 const CARD_THEMES = ['chrome-rose', 'mint-glow', 'cobalt-ice', 'bone-sand', 'peach-linen', 'velvet-fade'];
 const updateOrbit = setupSkillOrbit(document.querySelector('.skill-stage'));
 let showcaseController = null;
@@ -82,33 +143,192 @@ function renderPage() {
     if (head) reveal([head]);
   }
 }
-function renderLoginPanel() {
-  const panel = byId('login-panel');
-  if (!panel) return;
-  const account = state.data?.account;
-  if (account) {
-    panel.innerHTML = `<div class="meta">Signed in as</div>
-      <h2>${esc(account.name)}</h2>
-      <p>Your wallet has <strong>${esc(account.balance ?? 0)} SkillCoins</strong> ready to book or teach sessions.</p>
-      <div class="user-action"><button type="button" class="primary" data-action="goto" data-target="discover">Open Marketplace</button>
-      <button type="button" class="secondary" data-action="goto" data-target="exchanges">My exchanges</button>
-      <button type="button" class="quiet" data-action="logout">Sign out</button></div>`;
+function renderAuthFlow(host, { inDialog = false, after = null } = {}) {
+  if (!host) return;
+  clearInterval(otpCooldownTimer);
+  const method = state.authMethod;
+  const joining = state.loginMode === 'register';
+  const otp = state.otp;
+  const verifyStep = method === 'otp' && otp.step === 'verify';
+
+  host.innerHTML = `<div class="auth-tabs" role="tablist" aria-label="Sign-in method">
+      <button type="button" role="tab" aria-selected="${String(method === 'otp')}" data-auth-choice="otp">Email OTP</button>
+      <button type="button" role="tab" aria-selected="${String(method === 'password' && !joining)}" data-auth-choice="login">Password</button>
+      <button type="button" role="tab" aria-selected="${String(method === 'password' && joining)}" data-auth-choice="register">Create account</button>
+    </div>
+    ${method === 'otp' ? (
+      verifyStep
+        ? `<div class="otp-step-card">
+            <div class="otp-sent-head">
+              <span class="otp-sent-badge">6-DIGIT VERIFICATION CODE</span>
+              <p class="dialog-intro">Sent to <strong>${esc(otp.email)}</strong></p>
+            </div>
+            ${otp.delivery === 'preview' && otp.previewCode
+              ? `<div class="otp-preview-box" role="status">
+                  <span>Instant verification preview (set <code>RESEND_API_KEY</code> for live inbox):</span>
+                  <button type="button" class="otp-code-chip" id="otp-fill-preview" title="Click to fill code">${esc(otp.previewCode)}</button>
+                </div>`
+              : '<p class="otp-inbox-note">Check your email inbox (or spam folder) and enter the 6-digit code within 10 minutes.</p>'}
+            <form id="otp-verify-form">
+              <label>Verification code
+                <input id="otp-code-input" class="otp-code-input" name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
+              </label>
+              ${!otp.existingAccount
+                ? `<div class="otp-new-user-fields">
+                    <p class="otp-new-hint">First time here — add your name &amp; programme to claim <strong>100 starter SkillCoins</strong>:</p>
+                    <div class="form-row">
+                      <label>Name<input name="name" autocomplete="name" required minlength="2" maxlength="60" placeholder="Your full name"></label>
+                      <label>Programme<input name="programme" required minlength="2" maxlength="70" placeholder="e.g. BSc Computer Science"></label>
+                    </div>
+                  </div>`
+                : ''}
+              ${formError}
+              <div class="user-action">
+                <button type="submit" class="primary">${otp.existingAccount ? 'Verify & Sign in' : 'Verify & Join'}</button>
+                <button type="button" class="secondary" id="otp-resend-btn">Resend OTP</button>
+                <button type="button" class="quiet" id="otp-change-email">Change email</button>
+              </div>
+            </form>
+          </div>`
+        : `<p class="dialog-intro">Enter your email address to receive a one-time 6-digit login code.</p>
+          <form id="otp-request-form">
+            <label>Email address
+              <input name="email" type="email" autocomplete="email" required maxlength="120" value="${esc(otp.email)}" placeholder="you@university.edu">
+            </label>
+            ${formError}
+            <div class="user-action">
+              <button type="submit" class="primary">Send OTP code</button>
+            </div>
+          </form>`
+    ) : `
+      ${joining ? '<p class="dialog-intro">Create a campus account to receive 100 starter SkillCoins.</p>' : '<p class="dialog-intro">Sign in with your SkillSwap username and password.</p>'}
+      <form id="${inDialog ? 'dialog-auth-form' : 'page-auth-form'}">
+        ${joining ? '<label>Name<input name="name" autocomplete="name" required minlength="2" maxlength="60"></label><label>Programme<input name="programme" required minlength="2" maxlength="70" placeholder="e.g. BSc Computer Science"></label>' : ''}
+        <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" autocapitalize="none" spellcheck="false"></label>
+        <label>Password<input name="password" type="password" autocomplete="${joining ? 'new-password' : 'current-password'}" required minlength="8" maxlength="128"></label>
+        ${formError}
+        <div class="user-action"><button type="submit" class="primary">${joining ? 'Create account' : 'Sign in'}</button></div>
+      </form>`}`;
+
+  host.querySelectorAll('[data-auth-choice]').forEach(tab => {
+    tab.onclick = () => {
+      const choice = tab.dataset.authChoice;
+      if (choice === 'otp') {
+        state.authMethod = 'otp';
+      } else {
+        state.authMethod = 'password';
+        state.loginMode = choice === 'register' ? 'register' : 'login';
+      }
+      renderAuthFlow(host, { inDialog, after });
+    };
+  });
+
+  if (method === 'otp' && !verifyStep) {
+    const reqForm = host.querySelector('#otp-request-form');
+    reqForm?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = reqForm.querySelector('[type="submit"]');
+      if (button.disabled) return;
+      const alert = reqForm.querySelector('.form-error');
+      alert.hidden = true;
+      button.disabled = true;
+      try {
+        const body = Object.fromEntries(new FormData(reqForm));
+        const res = await api('auth/otp/request', body);
+        state.otp = {
+          email: res.email || body.email,
+          step: 'verify',
+          existingAccount: Boolean(res.existingAccount),
+          delivery: res.delivery || 'email',
+          previewCode: res.previewCode || '',
+          cooldownUntil: Date.now() + 25000,
+        };
+        toast(res.delivery === 'email' ? 'OTP sent to your email.' : 'OTP code generated.');
+        renderAuthFlow(host, { inDialog, after });
+        reveal(Array.from(host.querySelectorAll('.otp-step-card > *')), { distance: 10, duration: 0.28 });
+      } catch (error) {
+        alert.textContent = error.message;
+        alert.hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    });
     return;
   }
-  const joining = state.loginMode === 'register';
-  panel.innerHTML = `<div class="auth-tabs" role="tablist" aria-label="Account mode">
-      <button type="button" role="tab" aria-selected="${String(!joining)}" data-action="auth-tab" data-mode="login">Sign in</button>
-      <button type="button" role="tab" aria-selected="${String(joining)}" data-action="auth-tab" data-mode="register">Create account</button>
-    </div>
-    ${joining ? '<p class="dialog-intro">Create a campus account to receive 100 starter SkillCoins.</p>' : '<p class="dialog-intro">Sign in with your SkillSwap username and password.</p>'}
-    <form id="page-auth-form">
-      ${joining ? '<label>Name<input name="name" autocomplete="name" required minlength="2" maxlength="60"></label><label>Programme<input name="programme" required minlength="2" maxlength="70" placeholder="e.g. BSc Computer Science"></label>' : ''}
-      <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" autocapitalize="none" spellcheck="false"></label>
-      <label>Password<input name="password" type="password" autocomplete="${joining ? 'new-password' : 'current-password'}" required minlength="8" maxlength="128"></label>
-      ${formError}
-      <div class="user-action"><button type="submit" class="primary">${joining ? 'Create account' : 'Sign in'}</button></div>
-    </form>`;
-  const form = byId('page-auth-form');
+
+  if (method === 'otp' && verifyStep) {
+    host.querySelector('#otp-fill-preview')?.addEventListener('click', () => {
+      const input = host.querySelector('#otp-code-input');
+      if (input) {
+        input.value = state.otp.previewCode;
+        input.focus();
+      }
+    });
+    host.querySelector('#otp-change-email')?.addEventListener('click', () => {
+      state.otp.step = 'email';
+      state.otp.previewCode = '';
+      renderAuthFlow(host, { inDialog, after });
+    });
+    const resendBtn = host.querySelector('#otp-resend-btn');
+    if (resendBtn) {
+      const syncCooldown = () => {
+        const rem = Math.ceil((state.otp.cooldownUntil - Date.now()) / 1000);
+        if (rem > 0) {
+          resendBtn.disabled = true;
+          resendBtn.textContent = `Resend in ${rem}s`;
+        } else {
+          resendBtn.disabled = false;
+          resendBtn.textContent = 'Resend OTP';
+          clearInterval(otpCooldownTimer);
+        }
+      };
+      syncCooldown();
+      otpCooldownTimer = setInterval(syncCooldown, 1000);
+      resendBtn.onclick = async () => {
+        if (resendBtn.disabled) return;
+        resendBtn.disabled = true;
+        try {
+          const res = await api('auth/otp/request', { email: state.otp.email });
+          state.otp.delivery = res.delivery || 'email';
+          state.otp.previewCode = res.previewCode || '';
+          state.otp.cooldownUntil = Date.now() + 25000;
+          toast(res.delivery === 'email' ? 'New OTP sent to your email.' : 'New OTP generated.');
+          renderAuthFlow(host, { inDialog, after });
+        } catch (error) {
+          toast(error.message, true);
+          resendBtn.disabled = false;
+        }
+      };
+    }
+    const verForm = host.querySelector('#otp-verify-form');
+    verForm?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = verForm.querySelector('[type="submit"]');
+      if (button.disabled) return;
+      const alert = verForm.querySelector('.form-error');
+      alert.hidden = true;
+      button.disabled = true;
+      try {
+        const body = Object.fromEntries(new FormData(verForm));
+        const res = await api('auth/otp/verify', { ...body, email: state.otp.email });
+        state.otp = { email: '', step: 'email', existingAccount: true, delivery: 'email', previewCode: '', cooldownUntil: 0 };
+        if (inDialog && dialog.open) dialog.close();
+        toast(res.created ? 'Welcome to SkillSwap!' : 'Signed in with email.');
+        await refresh();
+        if (state.page === 'exchanges') await loadDashboard();
+        if (!inDialog) navigate('discover');
+        after?.();
+      } catch (error) {
+        alert.textContent = error.message;
+        alert.hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return;
+  }
+
+  const form = host.querySelector('form');
   form?.addEventListener('submit', async event => {
     event.preventDefault();
     const button = form.querySelector('[type="submit"]');
@@ -119,9 +339,12 @@ function renderLoginPanel() {
     try {
       const body = Object.fromEntries(new FormData(form));
       await api(state.loginMode, body);
+      if (inDialog && dialog.open) dialog.close();
       toast(joining ? 'Welcome to SkillSwap.' : 'Signed in.');
       await refresh();
-      navigate('discover');
+      if (state.page === 'exchanges') await loadDashboard();
+      if (!inDialog) navigate('discover');
+      after?.();
     } catch (error) {
       alert.textContent = error.message;
       alert.hidden = false;
@@ -129,6 +352,22 @@ function renderLoginPanel() {
       button.disabled = false;
     }
   });
+}
+
+function renderLoginPanel() {
+  const panel = byId('login-panel');
+  if (!panel) return;
+  const account = state.data?.account;
+  if (account) {
+    panel.innerHTML = `<div class="meta">Signed in as</div>
+      <h2>${esc(account.name)}</h2>
+      <p>${account.email ? `Email: <strong>${esc(account.email)}</strong> · ` : ''}Your wallet has <strong>${esc(account.balance ?? 0)} SkillCoins</strong> ready to book or teach sessions.</p>
+      <div class="user-action"><button type="button" class="primary" data-action="goto" data-target="discover">Open Marketplace</button>
+      <button type="button" class="secondary" data-action="goto" data-target="exchanges">My exchanges</button>
+      <button type="button" class="quiet" data-action="logout">Sign out</button></div>`;
+    return;
+  }
+  renderAuthFlow(panel, { inDialog: false });
 }
 function renderAccount() {
   const account = state.data?.account;
@@ -382,24 +621,10 @@ function bindForm(path, transform, done) {
 }
 const formError = '<p class="form-error" role="alert" hidden></p>';
 function auth(mode, after) {
-  const joining = mode === 'register';
-  openDialog(joining ? 'Join SkillSwap' : 'Sign in', `
-    ${joining ? '<p class="dialog-intro">Your new wallet starts with 100 SkillCoins.</p>' : ''}
-    <form>
-      ${joining ? '<div class="form-row"><label>Name<input name="name" autocomplete="name" required minlength="2" maxlength="60"></label><label>Programme<input name="programme" required minlength="2" maxlength="70" placeholder="e.g. BSc Computer Science"></label></div>' : ''}
-      <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" autocapitalize="none" spellcheck="false"></label>
-      <label>Password<input name="password" type="password" autocomplete="${joining ? 'new-password' : 'current-password'}" required minlength="8" maxlength="128"></label>
-      ${formError}
-      <div class="user-action"><button type="submit" class="primary">${joining ? 'Create account' : 'Sign in'}</button>
-      <button type="button" class="quiet" id="toggle-auth">${joining ? 'I already have an account' : 'Create an account'}</button></div>
-    </form>`, '✦ SKILLSWAP ACCESS');
-  byId('toggle-auth').onclick = () => auth(joining ? 'login' : 'register', after);
-  bindForm(mode, body => body, async () => {
-    toast(joining ? 'Welcome to SkillSwap.' : 'Signed in.');
-    await refresh();
-    if (state.page === 'exchanges') await loadDashboard();
-    after?.();
-  });
+  state.authMethod = mode === 'register' ? 'otp' : state.authMethod;
+  state.loginMode = mode === 'register' ? 'register' : 'login';
+  openDialog(mode === 'register' ? 'Join SkillSwap' : 'Sign in', '<div id="dialog-auth-host"></div>', '✦ SKILLSWAP ACCESS');
+  renderAuthFlow(byId('dialog-auth-host'), { inDialog: true, after });
 }
 function openOffer() {
   if (!state.data?.account) return auth('register', openOffer);
@@ -499,6 +724,13 @@ function feedback(id) {
 }
 
 document.addEventListener('click', async event => {
+  const themeBtn = event.target.closest('button[data-theme-choice]');
+  if (themeBtn) {
+    const choice = themeBtn.dataset.themeChoice;
+    try { localStorage.setItem(THEME_STORAGE_KEY, choice); } catch {}
+    applyTheme(choice, { animate: true, originEl: themeBtn });
+    return;
+  }
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const { action, id, verb, category } = button.dataset;
@@ -572,6 +804,10 @@ window.addEventListener('hashchange', () => {
 showcaseController = initStellarShowcase({
   onNavigate: navigate,
   onGetStarted: () => navigate('login'),
+});
+applyTheme(readStoredTheme(), { animate: false });
+themeMq.addEventListener('change', () => {
+  if (state.themePref === 'system') applyTheme('system', { animate: true });
 });
 renderAccount();
 renderPage();

@@ -18,7 +18,12 @@ const server = createServer(async (incoming, outgoing) => {
       headers: incoming.headers,
       ...(incoming.method === 'GET' || incoming.method === 'HEAD' ? {} : { body: incoming, duplex: 'half' }),
     });
-    const response = await worker.fetch(request, { DB: binding });
+    const response = await worker.fetch(request, {
+      DB: binding,
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      OTP_FROM_EMAIL: process.env.OTP_FROM_EMAIL,
+      OTP_WEBHOOK_URL: process.env.OTP_WEBHOOK_URL,
+    });
     outgoing.writeHead(response.status, Object.fromEntries(response.headers));
     outgoing.end(Buffer.from(await response.arrayBuffer()));
   } catch (error) {

@@ -73,9 +73,76 @@ function sameDigest(a, b) {
   for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return difference === 0;
 }
+async function sha256(value) {
+  return hex(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
+}
+function generateOtpCode() {
+  const limit = 4294000000;
+  for (;;) {
+    const n = crypto.getRandomValues(new Uint32Array(1))[0];
+    if (n < limit) return String(n % 1000000).padStart(6, '0');
+  }
+}
+function normalizeEmail(body) {
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (!email || email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    fail(400, 'Enter a valid campus or personal email address.');
+  }
+  return email;
+}
+async function uniqueHandleForEmail(db, email) {
+  let base = email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20);
+  if (base.length < 3) base = (base + 'user').slice(0, 20);
+  for (let i = 0; i < 6; i += 1) {
+    const suffix = i === 0 ? '' : '_' + hex(crypto.getRandomValues(new Uint8Array(2)));
+    const candidate = (base.slice(0, 30 - suffix.length) + suffix).toLowerCase();
+    const existing = await db.prepare('SELECT id FROM people WHERE handle=?').bind(candidate).first();
+    if (!existing) return candidate;
+  }
+  return 'user_' + hex(crypto.getRandomValues(new Uint8Array(4)));
+}
+async function sendOtpEmail(env, email, code) {
+  const resendKey = typeof env.RESEND_API_KEY === 'string' ? env.RESEND_API_KEY.trim() : '';
+  const webhookUrl = typeof env.OTP_WEBHOOK_URL === 'string' ? env.OTP_WEBHOOK_URL.trim() : '';
+  if (resendKey) {
+    const from = (typeof env.OTP_FROM_EMAIL === 'string' && env.OTP_FROM_EMAIL.trim()) || 'SkillSwap <onboarding@resend.dev>';
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [email],
+        subject: `Your SkillSwap verification code: ${code}`,
+        text: `Use verification code ${code} to sign in to SkillSwap. This code expires in 10 minutes.`,
+        html: `<div style="font-family:system-ui,sans-serif;padding:24px;background:#0b0c12;color:#f8fafc;border-radius:16px">
+          <p style="letter-spacing:.14em;font-size:12px;color:#a78bfa;margin:0 0 8px">SKILLSWAP CAMPUS EXCHANGE</p>
+          <h2 style="margin:0 0 12px;font-size:20px">Your one-time verification code</h2>
+          <div style="font-family:monospace;font-size:32px;font-weight:800;letter-spacing:.22em;padding:14px 18px;background:#161826;border:1px solid #4f39f6;border-radius:12px;display:inline-block">${code}</div>
+          <p style="margin:14px 0 0;color:#cbd5e1;font-size:14px">Enter this 6-digit code in SkillSwap within 10 minutes. If you did not request this code, you can safely ignore this email.</p>
+        </div>`,
+      }),
+    });
+    if (!response.ok) fail(502, 'Could not send verification email right now. Try again shortly.');
+    return { delivery: 'email' };
+  }
+  if (webhookUrl) {
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to: email, code, expiresMinutes: 10 }),
+    });
+    if (!response.ok) fail(502, 'Could not deliver verification email right now.');
+    return { delivery: 'email' };
+  }
+  console.info('[SkillSwap OTP]', email, '->', code);
+  return { delivery: 'preview', previewCode: code };
+}
 async function publicToken(request) {
   const token = request.headers.get('cookie')?.match(/(?:^|;\s*)skillswap=([a-f0-9]{48})(?:;|$)/)?.[1];
-  return token ? hex(await crypto.subtle.digest('SHA-256', encoder.encode(token))) : null;
+  return token ? sha256(token) : null;
 }
 function cookie(request, value, age) {
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
@@ -130,7 +197,7 @@ async function api(request, env, url) {
   const path = url.pathname;
   const method = request.method;
   const token = await publicToken(request);
-  const account = token && await db.prepare(`SELECT p.id,p.name,p.handle,p.program,
+  const account = token && await db.prepare(`SELECT p.id,p.name,p.handle,p.program,p.email,
     (SELECT COALESCE(SUM(amount),0) FROM ledger WHERE person_id=p.id) AS balance
     FROM sessions s JOIN people p ON p.id=s.person_id WHERE s.token=? AND s.expires>?`).bind(token, now()).first();
   if (method === 'POST' && (request.headers.get('sec-fetch-site') === 'cross-site' ||
@@ -157,6 +224,82 @@ async function api(request, env, url) {
     return json({ account: account || null, offers, mostWanted: mostWanted || null, impact: { ...impact, members: members.count }, matches });
   }
 
+  if (method === 'POST' && path === '/api/auth/otp/request') {
+    const body = await input(request);
+    const email = normalizeEmail(body);
+    const existingOtp = await db.prepare('SELECT created FROM email_otps WHERE email=?').bind(email).first();
+    const current = now();
+    if (existingOtp && current - existingOtp.created < 25) {
+      fail(429, 'Wait a few seconds before requesting another OTP code.');
+    }
+    const code = generateOtpCode();
+    const otpSalt = random();
+    const codeHash = await sha256(`${otpSalt}:${code}`);
+    const existingPerson = await db.prepare('SELECT id FROM people WHERE email=?').bind(email).first();
+    await db.prepare(
+      `INSERT INTO email_otps (email,salt,code_hash,expires,attempts,created) VALUES (?,?,?,?,0,?)
+       ON CONFLICT(email) DO UPDATE SET salt=excluded.salt,code_hash=excluded.code_hash,expires=excluded.expires,attempts=0,created=excluded.created`
+    ).bind(email, otpSalt, codeHash, current + 600, current).run();
+    let mailResult;
+    try {
+      mailResult = await sendOtpEmail(env, email, code);
+    } catch (err) {
+      await db.prepare('DELETE FROM email_otps WHERE email=?').bind(email).run();
+      throw err;
+    }
+    return json({
+      ok: true,
+      email,
+      existingAccount: Boolean(existingPerson),
+      expiresIn: 600,
+      ...mailResult,
+    });
+  }
+  if (method === 'POST' && path === '/api/auth/otp/verify') {
+    const body = await input(request);
+    const email = normalizeEmail(body);
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    if (!/^\d{6}$/.test(code)) fail(400, 'Enter the 6-digit verification code sent to your email.');
+    const otpRow = await db.prepare('SELECT salt,code_hash,expires,attempts FROM email_otps WHERE email=?').bind(email).first();
+    const current = now();
+    if (!otpRow || otpRow.expires <= current) {
+      fail(401, 'This verification code has expired. Request a new code.');
+    }
+    if (otpRow.attempts >= 5) {
+      fail(429, 'Too many incorrect attempts. Request a fresh OTP code.');
+    }
+    const candidateHash = await sha256(`${otpRow.salt}:${code}`);
+    if (!sameDigest(candidateHash, otpRow.code_hash)) {
+      await db.prepare('UPDATE email_otps SET attempts=attempts+1 WHERE email=?').bind(email).run();
+      fail(401, 'Incorrect verification code.');
+    }
+    let person = await db.prepare('SELECT id FROM people WHERE email=?').bind(email).first();
+    const session = random();
+    const age = 60 * 60 * 24 * 7;
+    const hash = await sha256(session);
+    if (!person) {
+      const name = field(body, 'name', 2, 60);
+      const program = field(body, 'programme', 2, 70);
+      const id = crypto.randomUUID();
+      const handle = await uniqueHandleForEmail(db, email);
+      const salt = random();
+      const digest = 'otp:' + random();
+      await db.batch([
+        db.prepare('DELETE FROM email_otps WHERE email=?').bind(email),
+        db.prepare('INSERT INTO people (id,handle,name,program,email,salt,digest) VALUES (?,?,?,?,?,?,?)')
+          .bind(id, handle, name, program, email, salt, digest),
+        db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').bind(current, token),
+        db.prepare('INSERT INTO sessions (token,person_id,expires) VALUES (?,?,?)').bind(hash, id, current + age),
+      ]);
+      return json({ ok: true, created: true }, 200, { 'Set-Cookie': cookie(request, session, age) });
+    }
+    await db.batch([
+      db.prepare('DELETE FROM email_otps WHERE email=?').bind(email),
+      db.prepare('DELETE FROM sessions WHERE expires<=? OR token=?').bind(current, token),
+      db.prepare('INSERT INTO sessions (token,person_id,expires) VALUES (?,?,?)').bind(hash, person.id, current + age),
+    ]);
+    return json({ ok: true, created: false }, 200, { 'Set-Cookie': cookie(request, session, age) });
+  }
   if (method === 'POST' && ['/api/register', '/api/login'].includes(path)) {
     const body = await input(request);
     const handle = field(body, 'username', 3, 30).toLowerCase();

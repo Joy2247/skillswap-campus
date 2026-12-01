@@ -43,6 +43,11 @@ export function resolveForwardedApiRequest(request) {
 export default {
   async fetch(request) {
     const forwarded = resolveForwardedApiRequest(request);
-    return worker.fetch(forwarded, { DB: getDb() });
+    return worker.fetch(forwarded, {
+      DB: getDb(),
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      OTP_FROM_EMAIL: process.env.OTP_FROM_EMAIL,
+      OTP_WEBHOOK_URL: process.env.OTP_WEBHOOK_URL,
+    });
   },
 };

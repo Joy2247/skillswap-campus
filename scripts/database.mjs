@@ -10,6 +10,20 @@ export function openDatabase(path, schemaSql = readFileSync(schemaPath, 'utf8'))
   try {
     if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='people'").get()) {
       db.exec(schemaSql);
+    } else {
+      const cols = db.prepare("PRAGMA table_info('people')").all();
+      if (!cols.some(col => col.name === 'email')) {
+        db.exec('ALTER TABLE people ADD COLUMN email TEXT');
+      }
+      db.exec('CREATE UNIQUE INDEX IF NOT EXISTS people_email_unique ON people(email) WHERE email IS NOT NULL');
+      db.exec(`CREATE TABLE IF NOT EXISTS email_otps (
+        email TEXT PRIMARY KEY,
+        salt TEXT NOT NULL,
+        code_hash TEXT NOT NULL,
+        expires INTEGER NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        created INTEGER NOT NULL
+      )`);
     }
     db.exec('COMMIT');
   } catch (error) {

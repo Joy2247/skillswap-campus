@@ -3,8 +3,18 @@ CREATE TABLE people (
   handle TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   program TEXT NOT NULL,
+  email TEXT UNIQUE,
   salt TEXT,
   digest TEXT
+);
+--> statement-breakpoint
+CREATE TABLE email_otps (
+  email TEXT PRIMARY KEY,
+  salt TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  expires INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE sessions (
